@@ -1,0 +1,53 @@
+# Arschloch – Parkbank Edition 🃏🌿
+
+Das Kartenspiel „Arschloch“ als Web-App im Mobile-Game-Look: du gegen 3 KI-Jungs auf einer Parkbank.
+Gebaut mit Vite, React und TypeScript.
+
+## Starten
+
+```bash
+npm install      # einmalig
+npm run dev      # startet http://localhost:5173 (öffnet den Browser automatisch)
+```
+
+Weitere Befehle:
+
+| Befehl            | Zweck                                          |
+|-------------------|------------------------------------------------|
+| `npm run build`   | Typprüfung und Produktions-Build nach `dist/`  |
+| `npm run preview` | Den gebauten Stand lokal ansehen               |
+| `npm test`        | Tests der Spiellogik (inkl. 60 simulierter Runden) |
+
+## Anpassen: Namen & Avatare
+
+Alles steht in **`src/config.ts`**:
+
+- `PLAYERS`: Namen und Avatar pro Sitzplatz (`[0]` unten = du, `[1]` links, `[2]` oben, `[3]` rechts).
+- `AVATARS`: Cartoon-Presets nach dem Foto (`fliege`, `locke`, `frosty`, `don` und als Ersatz `vollbart`, `lockenkopf`, `blondi`).
+  Frisur, Bart, Hautton, Outfit, Gesichtsausdruck und Accessoires lassen sich dort ändern.
+- `TIMING`: Tempo der KI und der Animationen.
+
+## Projektstruktur
+
+```
+src/
+  config.ts            Namen, Avatare, Timing
+  game/cards.ts        Deck (7 bis Ass), Rangfolge, Hilfsfunktionen
+  game/rules.ts        Gültige Kombinationen, Stichzwang
+  game/engine.ts       Spielzustand: Züge, Stiche, Ränge, Kartentausch, Ansagen
+  game/ai.ts           KI für Züge und Kartentausch
+  game/engine.test.ts  Tests
+  components/          Szene (Parkbank), Avatar, Karten, Sitzplätze, Hand, Dialoge
+  styles/app.css       Styles und Animationen
+```
+
+## Regeln (Kurzfassung)
+
+- Rangfolge: 7 < 8 < 9 < Bube < Dame < König < **10** < **Ass**.
+- Runde 1 beginnt, wer die ♣7 hat (mit beliebigen Karten). Ab Runde 2 eröffnet das Arschloch.
+- Gelegt werden Einzelkarten, Paare, Drillinge oder Vierlinge, und zwar gleich viele Karten mit höherem Wert.
+- Wer passt, ist bis zum nächsten Stich raus. Ein Ass beendet den Stich sofort.
+- Ränge: King, Vize-King, Vize-Arschloch, Arschloch.
+- Tausch: Der King nimmt sich 2 Karten vom Arschloch (höchstens 1 Ass), ein Ex-Arschloch als King 4 Karten.
+  Vize-King und Vize-Arschloch tauschen 1 Karte.
+- 3 Asse oder 4 Zehner werden automatisch angesagt, auch wenn sie erst durch den Tausch zusammenkommen.
