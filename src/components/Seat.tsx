@@ -61,6 +61,7 @@ export function Seat({ player, look, pos, active, passed, place, bubble }: SeatP
           </span>
         )}
         {passed && <span className="seat__tag">passt</span>}
+        {active && <span className="seat__turn">am Zug</span>}
       </div>
       <div className="seat__plate">
         <span className="seat__name">{player.name}</span>

@@ -44,7 +44,7 @@ export function Hand({ cards, selected, playable, onToggle }: Props) {
             onClick={() => onToggle(c)}
             style={{
               left: start + i * step,
-              transform: `translateY(${lift - (sel ? 22 : 0)}px) rotate(${rot}deg)`,
+              transform: `translateY(${lift - (sel ? 30 : 0)}px) rotate(${sel ? rot * 0.4 : rot}deg)`,
               zIndex: i + 1,
               animationDelay: `${i * 70}ms`,
             }}

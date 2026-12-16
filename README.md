@@ -1,6 +1,6 @@
 # Arschloch – Street Edition 🃏
 
-Das Kartenspiel „Arschloch“ als Web-App im Mobile-Game-Look: du gegen 3 KI-Jungs nachts auf einer Bank an der Straßenecke (Street Edition).
+Das Kartenspiel „Arschloch“ als Web-App im Mobile-Game-Look: du gegen 3 KI-Jungs auf einer Holzbank im Hinterhof vor der Kellerwand (Street Edition).
 Gebaut mit Vite, React und TypeScript.
 
 ## Starten
@@ -39,7 +39,7 @@ src/
   game/engine.ts       Spielzustand: Züge, Stiche, Ränge, Kartentausch, Ansagen
   game/ai.ts           KI für Züge und Kartentausch
   game/engine.test.ts  Tests
-  components/          Szene (Parkbank), Avatar, Karten, Sitzplätze, Hand, Dialoge
+  components/          Szene (Hof/Keller), Avatar, Karten, Sitzplätze, Hand, Dialoge
   styles/app.css       Styles und Animationen
 ```
 

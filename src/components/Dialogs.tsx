@@ -278,6 +278,36 @@ export function RoundOverDialog({ state, looks, onNext }: { state: GameState; lo
 // ---------------------------------------------------------------------------
 // Regeln
 
+/** Kompakter Spickzettel mit den Hausregeln (über das i-Icon). */
+export function QuickRules({ onClose, onMore }: { onClose: () => void; onMore: () => void }) {
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="modal modal--quick" onClick={(e) => e.stopPropagation()}>
+        <h2>Hausregeln</h2>
+        <div className="quick__ranks" aria-label="Rangfolge">
+          {['7', '8', '9', 'B', 'D', 'K', '10', 'A'].map((r) => (
+            <span key={r} className={r === '10' || r === 'A' ? 'hot' : ''}>
+              {r}
+            </span>
+          ))}
+        </div>
+        <ul className="quick__list">
+          <li><b>10 &gt; König</b>, Ass ist am höchsten</li>
+          <li>Gleich viele Karten, höherer Wert</li>
+          <li><b>Ass</b> beendet den Stich sofort</li>
+          <li>Passen = raus bis zum nächsten Stich</li>
+          <li>📣 Ansage bei <b>3 Assen</b> oder <b>4 Zehnern</b></li>
+          <li>Tausch blind fragen, King max. <b>1 Ass</b></li>
+        </ul>
+        <div className="quick__actions">
+          <button className="btn btn--ghost" onClick={onMore}>Alle Regeln</button>
+          <button className="btn btn--primary" onClick={onClose}>Alles klar</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function RulesDialog({ onClose }: { onClose: () => void }) {
   return (
     <div className="modal-backdrop" onClick={onClose}>

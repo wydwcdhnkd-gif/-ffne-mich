@@ -1,6 +1,6 @@
 import { CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AVATARS, PLAYERS, TIMING } from './config';
-import { Card, COMBO_NAME, RANK_NAME } from './game/cards';
+import { Card, COMBO_NAME, RANK_NAME, describePlay } from './game/cards';
 import { chooseAsk, chooseGiveBack, chooseMove } from './game/ai';
 import {
   GameEvent,
@@ -14,11 +14,11 @@ import {
   startNextRound,
   topOfPile,
 } from './game/engine';
-import { canBeat, playableCardIds } from './game/rules';
+import { canBeat, isCombo, playableCardIds } from './game/rules';
 import { Avatar } from './components/Avatar';
-import { ExchangeDialog, ExchangeLive, ExchangeSummary, RoundOverDialog, RulesDialog } from './components/Dialogs';
+import { ExchangeDialog, ExchangeLive, ExchangeSummary, QuickRules, RoundOverDialog, RulesDialog } from './components/Dialogs';
 import { Hand } from './components/Hand';
-import { BENCH_CENTER, ParkScene } from './components/ParkScene';
+import { BENCH_CENTER, HofScene } from './components/HofScene';
 import { Bubble, RoleBadge, Seat, SeatPos } from './components/Seat';
 import { Spotlight } from './components/Spotlight';
 import { StartScreen } from './components/StartScreen';
@@ -50,6 +50,7 @@ export default function App() {
   const [rulesOpen, setRulesOpen] = useState(false);
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [statsOpen, setStatsOpen] = useState(false);
+  const [quickOpen, setQuickOpen] = useState(false);
   const [muted, setMutedState] = useState(isMuted());
   const [musicOn, setMusicState] = useState(isMusicOn());
   const [musicVol, setMusicVol] = useState(Math.round(getMusicVolume() * 100));
@@ -61,7 +62,7 @@ export default function App() {
   const me = game.players[ME];
   const top = topOfPile(game);
   const myTurn = game.phase === 'playing' && game.current === ME;
-  const paused = screen !== 'game' || rulesOpen || summaryOpen || statsOpen;
+  const paused = screen !== 'game' || rulesOpen || summaryOpen || statsOpen || quickOpen;
   const exchangeStep = game.phase === 'exchange' ? game.exchangeSteps[game.exchangeIndex] : undefined;
 
   // --- Events → Sprechblasen, Banner, Sounds -------------------------------
@@ -277,7 +278,7 @@ export default function App() {
   return (
     <div className="app">
       <div className="phone" ref={phoneRef}>
-        <ParkScene />
+        <HofScene />
 
         {screen === 'home' ? (
           <StartScreen
@@ -300,9 +301,14 @@ export default function App() {
                 <b>{game.round}</b>
               </div>
               <div className="topbar__logo">Arschloch</div>
-              <button className="icon-btn" onClick={() => setMenuOpen((o) => !o)} aria-label="Menü" aria-expanded={menuOpen}>
-                ☰
-              </button>
+              <div className="topbar__btns">
+                <button className="icon-btn icon-btn--info" onClick={() => { setQuickOpen(true); setMenuOpen(false); }} aria-label="Hausregeln">
+                  i
+                </button>
+                <button className="icon-btn" onClick={() => setMenuOpen((o) => !o)} aria-label="Menü" aria-expanded={menuOpen}>
+                  ☰
+                </button>
+              </div>
               {menuOpen && (
                 <>
                   <div className="menu-scrim" onClick={() => setMenuOpen(false)} />
@@ -399,7 +405,18 @@ export default function App() {
                   </button>
                 </div>
               </div>
-              <div className="me__hint">{me.finished && game.phase === 'playing' ? 'Du bist fertig. Lehn dich zurück.' : playHint}</div>
+              <div className="me__hint">
+                {me.finished && game.phase === 'playing' ? (
+                  'Du bist fertig. Lehn dich zurück.'
+                ) : selCards.length > 0 ? (
+                  <span className={`sel-chip ${canPlay ? 'sel-chip--ok' : ''}`} key={selCards.length}>
+                    {selCards.length} {selCards.length === 1 ? 'Karte' : 'Karten'} gewählt{isCombo(selCards) ? ` · ${describePlay(selCards)}` : ' · nicht gleicher Wert'}
+                    {myTurn && !canPlay && isCombo(selCards) ? ' – reicht nicht' : ''}
+                  </span>
+                ) : (
+                  playHint
+                )}
+              </div>
               <Hand key={`${gameNo}-${game.round}`} cards={me.hand} selected={selected} playable={playable} onToggle={toggleCard} />
             </section>
 
@@ -424,6 +441,15 @@ export default function App() {
           </>
         )}
         {rulesOpen && <RulesDialog onClose={() => setRulesOpen(false)} />}
+        {quickOpen && (
+          <QuickRules
+            onClose={() => setQuickOpen(false)}
+            onMore={() => {
+              setQuickOpen(false);
+              setRulesOpen(true);
+            }}
+          />
+        )}
         {statsOpen && <StatsDialog me={names[ME]} onClose={() => setStatsOpen(false)} />}
       </div>
     </div>

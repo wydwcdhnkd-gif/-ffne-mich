@@ -740,3 +740,64 @@ body { background: radial-gradient(circle at 50% 30%, #2a2c33, #0b0c0f 70%); }
 .stats__actions .btn--primary { flex: 1; }
 .btn--danger { background: #2a2d35; color: #e0533d; border: 1px solid #e0533d55; }
 .btn--danger.btn--armed { background: #e0533d; color: #fff; }
+
+/* ---------- Hof & Keller: Lesbarkeit und Feedback ---------- */
+/* Karten-Index unten rechts aufrecht, damit nichts kopfüber steht */
+.card__corner--br { transform: none; }
+
+/* Sprechblasen über dem Avatar statt Richtung Tischmitte */
+.bubble--left, .bubble--right {
+  top: -34px; bottom: auto; left: 50%; right: auto; transform-origin: 50% 100%;
+  translate: -50% 0; white-space: nowrap;
+}
+.bubble--left::after, .bubble--right::after {
+  left: 50%; right: auto; top: auto; bottom: -13px; margin-left: -7px;
+  border-color: transparent; border-top-color: #fff;
+}
+.bubble--top { top: 14px; left: calc(100% - 4px); }
+.bubble--pass.bubble--left::after, .bubble--pass.bubble--right::after { border-color: transparent; border-top-color: #eceae4; }
+.bubble--win.bubble--left::after, .bubble--win.bubble--right::after { border-color: transparent; border-top-color: var(--gold); }
+.bubble--done.bubble--left::after, .bubble--done.bubble--right::after { border-color: transparent; border-top-color: var(--accent-2); }
+.seat--left .bubble { translate: -30% 0; }
+.seat--right .bubble { translate: -70% 0; }
+
+/* Aktiver Spieler: Glow + Chip */
+.seat--active .seat__avatar {
+  box-shadow: 0 0 0 3px #14151a, 0 0 0 6px var(--gold), 0 0 26px 8px rgba(255,210,122,.7);
+}
+.seat__turn {
+  position: absolute; left: 50%; top: -12px; translate: -50% 0; z-index: 2;
+  background: var(--gold); color: #1b1b1b; font-size: 9.5px; font-weight: 900; text-transform: uppercase;
+  letter-spacing: .05em; padding: 2px 7px; border-radius: 8px; white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(0,0,0,.4);
+}
+.seat--active .bubble--left, .seat--active .bubble--right { top: -52px; }
+
+/* Handkarten: gewählte deutlich hoch + Zähler */
+.hand__card { transition: transform .18s cubic-bezier(.2,1.3,.5,1), box-shadow .18s; }
+.hand .card--selected { box-shadow: 0 0 0 3px var(--gold), 0 0 16px rgba(244,196,48,.7), 0 10px 18px rgba(0,0,0,.45); }
+.hand__count {
+  position: absolute; left: 50%; top: -30px; translate: -50% 0; z-index: 30;
+  background: var(--gold); color: #1b1b1b; font-weight: 900; font-size: 11.5px;
+  padding: 3px 10px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,.45);
+  animation: pop .18s ease-out; pointer-events: none; white-space: nowrap;
+}
+
+/* i-Button + Hausregeln */
+.icon-btn--info { font-family: Georgia, serif; font-style: italic; font-weight: 700; font-size: 18px; color: var(--gold); }
+.modal--quick { text-align: left; max-width: 300px; }
+.quick__ranks { display: flex; gap: 4px; justify-content: space-between; margin: 6px 0 10px; }
+.quick__ranks span {
+  flex: 1; text-align: center; background: #fff; color: #1b1b1b; border-radius: 6px; padding: 6px 0;
+  font-weight: 900; font-size: 14px; box-shadow: 0 2px 0 #000;
+}
+.quick__ranks span.hot { background: var(--gold); }
+.quick__list { margin: 0 0 12px; padding-left: 18px; font-size: 13.5px; line-height: 1.5; }
+.quick__actions { display: flex; gap: 8px; }
+.quick__actions .btn { flex: 1; }
+.sel-chip {
+  display: inline-block; background: var(--street-3, #2a2d35); color: #fff; border: 1px solid var(--gold);
+  font-weight: 800; padding: 2px 10px; border-radius: 10px; animation: pop .18s ease-out;
+}
+.sel-chip--ok { background: var(--gold); color: #1b1b1b; }
+.me__hint { position: relative; z-index: 40; }

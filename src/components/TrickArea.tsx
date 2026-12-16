@@ -37,9 +37,9 @@ export function TrickArea({ pile, current, names, clearing }: Props) {
             style={{ transform: `translate(${ox + (layer - visible.length + 1) * 4}px, ${oy - (visible.length - 1 - layer) * 6}px)` }}
           >
             {play.cards.map((c, i) => {
-              const rot = (i - (n - 1) / 2) * 12 + jitter(c.id, layer + 7) * 8;
-              const dx = (i - (n - 1) / 2) * 22 + jitter(c.id, 3) * 4;
-              const dy = Math.abs(i - (n - 1) / 2) * 4 + jitter(c.id, 5) * 3;
+              const rot = (i - (n - 1) / 2) * 5 + jitter(c.id, layer + 7) * 3;
+              const dx = (i - (n - 1) / 2) * 26 + jitter(c.id, 3) * 3;
+              const dy = Math.abs(i - (n - 1) / 2) * 2 + jitter(c.id, 5) * 2;
               return (
                 <PlayingCard
                   key={c.id}
