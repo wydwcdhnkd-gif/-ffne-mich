@@ -129,34 +129,55 @@ function Beard({ look }: { look: AvatarLook }) {
 }
 
 function Mouth({ look }: { look: AvatarLook }) {
+  const lip = shade(look.skin, -0.38);
   switch (look.expression) {
-    case 'smile':
-      return <path d="M50 73 Q60 80 70 73" stroke="#6b2c22" strokeWidth={2.4} fill="none" strokeLinecap="round" />;
+    case 'smirk':
+      return (
+        <g>
+          <path d="M52 75.5 Q59 80 68.5 72.5 Q60 77 52 75.5Z" fill="#a8463f" />
+          <path d="M52 75.5 Q59 80 68.5 72.5" stroke={lip} strokeWidth={1.6} fill="none" strokeLinecap="round" />
+          <path d="M68.5 72.5 q1.4 -0.4 1.8 -1.8" stroke={lip} strokeWidth={1.4} fill="none" strokeLinecap="round" />
+        </g>
+      );
     case 'grin':
-      return (
-        <g>
-          <path d="M48 72 Q60 86 72 72 Z" fill="#5a1d1a" />
-          <path d="M49.5 72.5 L70.5 72.5 L69 75.5 Q60 77 51 75.5Z" fill="#fff" />
-        </g>
-      );
     case 'tongue':
+    case 'open':
+      // freundliches Lächeln mit etwas Zähnen
       return (
         <g>
-          <path d="M47 72 Q60 88 73 72 Z" fill="#5a1d1a" />
-          <path d="M48.5 72.5 L71.5 72.5 L70 75.5 Q60 77 50 75.5Z" fill="#fff" />
-          <path d="M53 79 Q60 92 67 79 Q60 81 53 79Z" fill="#e86a7a" />
-          <path d="M60 81 L60 86" stroke="#c94b5c" strokeWidth={1} />
+          <path d="M51 73.2 Q60 82 69 73.2 Q60 75.4 51 73.2Z" fill="#6b2a24" />
+          <path d="M52.6 73.8 Q60 75.6 67.4 73.8 L66.4 75.6 Q60 77 53.6 75.6Z" fill="#fff" />
+          <path d="M51 73.2 Q60 82 69 73.2" stroke={lip} strokeWidth={1.3} fill="none" strokeLinecap="round" />
         </g>
       );
-    case 'open':
+    case 'smile':
+    default:
       return (
         <g>
-          <ellipse cx={60} cy={77} rx={9} ry={8} fill="#5a1d1a" />
-          <path d="M52 73.5 Q60 71 68 73.5 L67 76 Q60 74.5 53 76Z" fill="#fff" />
-          <ellipse cx={60} cy={81.5} rx={6} ry={3.5} fill="#e86a7a" />
+          <path d="M51.5 73.5 Q60 81 68.5 73.5 Q60 76.8 51.5 73.5Z" fill="#a8463f" />
+          <path d="M51.5 73.5 Q60 81 68.5 73.5" stroke={lip} strokeWidth={1.6} fill="none" strokeLinecap="round" />
+          <path d="M55 79 Q60 80.6 65 79" stroke={shade(look.skin, -0.12)} strokeWidth={1.2} fill="none" strokeLinecap="round" opacity={0.7} />
         </g>
       );
   }
+}
+
+function Eyes({ look }: { look: AvatarLook }) {
+  const lid = shade(look.hairColor, 0.1);
+  const iris = look.eyeColor ?? '#4a2c1a';
+  return (
+    <g>
+      {[50, 70].map((x) => (
+        <g key={x}>
+          <path d={`M${x - 5} 57.5 Q${x} 52.6 ${x + 5} 57.5 Q${x} 61 ${x - 5} 57.5Z`} fill="#fff" />
+          <circle cx={x + 0.3} cy={57.3} r={2.7} fill={iris} />
+          <circle cx={x + 0.3} cy={57.3} r={1.3} fill="#140b06" />
+          <circle cx={x + 1.3} cy={56.2} r={0.85} fill="#fff" />
+          <path d={`M${x - 5.4} 57.4 Q${x} 52.2 ${x + 5.4} 57.4`} stroke={lid} strokeWidth={1.5} fill="none" strokeLinecap="round" />
+        </g>
+      ))}
+    </g>
+  );
 }
 
 function Outfit({ look }: { look: AvatarLook }) {
@@ -240,21 +261,18 @@ export function Avatar({ look, size = 64, className }: { look: AvatarLook; size?
         <ellipse cx={85} cy={61} rx={2.2} ry={3.5} fill={skinShade} />
         {/* Kopf */}
         <ellipse cx={60} cy={58} rx={25} ry={29} fill={skin} />
-        <ellipse cx={47} cy={68} rx={5} ry={3} fill="#f08a7a" opacity={0.28} />
-        <ellipse cx={73} cy={68} rx={5} ry={3} fill="#f08a7a" opacity={0.28} />
+        {/* leichte Schattierung + Wangen */}
+        <path d="M35 58 C35 76 46 87 60 87 C74 87 85 76 85 58 C83 74 73 83 60 83 C47 83 37 74 35 58Z" fill={skinShade} opacity={0.35} />
+        <ellipse cx={46} cy={67} rx={4.5} ry={2.6} fill="#f08a7a" opacity={0.22} />
+        <ellipse cx={74} cy={67} rx={4.5} ry={2.6} fill="#f08a7a" opacity={0.22} />
         <Beard look={look} />
-        {/* Augen */}
-        <ellipse cx={50} cy={57} rx={4.6} ry={3.6} fill="#fff" />
-        <ellipse cx={70} cy={57} rx={4.6} ry={3.6} fill="#fff" />
-        <circle cx={50.5} cy={57.3} r={2.5} fill="#3b2416" />
-        <circle cx={70.5} cy={57.3} r={2.5} fill="#3b2416" />
-        <circle cx={51.4} cy={56.4} r={0.9} fill="#fff" />
-        <circle cx={71.4} cy={56.4} r={0.9} fill="#fff" />
+        <Eyes look={look} />
         {/* Augenbrauen – kräftig */}
-        <path d="M43 50.5 Q49 46.5 55.5 49.5" stroke={brow} strokeWidth={3} strokeLinecap="round" fill="none" />
-        <path d="M64.5 49.5 Q71 46.5 77 50.5" stroke={brow} strokeWidth={3} strokeLinecap="round" fill="none" />
+        <path d="M43.5 50.5 Q49 47.2 55.5 49.6" stroke={brow} strokeWidth={2.6} strokeLinecap="round" fill="none" />
+        <path d="M64.5 49.6 Q71 47.2 76.5 50.5" stroke={brow} strokeWidth={2.6} strokeLinecap="round" fill="none" />
         {/* Nase */}
-        <path d="M60 58 Q56.5 66 59 67.5 Q61.5 68.2 63.2 66.6" stroke={skinShade} strokeWidth={1.8} fill="none" strokeLinecap="round" />
+        <path d="M57.2 66.4 Q60 68.4 62.8 66.4" stroke={skinShade} strokeWidth={1.6} fill="none" strokeLinecap="round" />
+        <path d="M60.5 59 Q62 63 61.2 65" stroke={skinShade} strokeWidth={1.1} fill="none" strokeLinecap="round" opacity={0.6} />
         <Mouth look={look} />
         <Hair look={look} front />
         {look.accessory === 'earring' && (

@@ -27,7 +27,7 @@ export const TIMING = {
 export type HairStyle = 'buzz' | 'curly' | 'frosted' | 'wavy' | 'slick' | 'swept' | 'quiff';
 export type BeardStyle = 'none' | 'stubble' | 'goatee' | 'full' | 'short';
 export type Outfit = 'shirt-bowtie' | 'shirt-open' | 'shirt-dark' | 'tee' | 'hoodie';
-export type Expression = 'grin' | 'tongue' | 'open' | 'smile';
+export type Expression = 'grin' | 'smile' | 'smirk' | 'tongue' | 'open';
 export type Accessory = 'earring' | 'glasses' | 'cap' | 'none';
 
 export interface AvatarLook {
@@ -44,12 +44,15 @@ export interface AvatarLook {
   outfit: Outfit;
   outfitColor: string;
   expression: Expression;
+  /** Augenfarbe (optional) */
+  eyeColor?: string;
   accessory: Accessory;
   bg: string;
 }
 
 /**
- * Avatar-Presets – inspiriert von den Jungs auf dem Foto.
+ * Avatar-Presets – lose inspiriert von den Jungs auf dem Foto (Frisur, Bart, Outfit),
+ * bewusst keine 1:1-Kopie.
  * Farben sind normale CSS-Farben, Stile siehe Typen oben.
  */
 export const AVATARS: Record<string, AvatarLook> = {
@@ -63,7 +66,7 @@ export const AVATARS: Record<string, AvatarLook> = {
     beardColor: '#2b1d16',
     outfit: 'shirt-bowtie',
     outfitColor: '#f7f7f4',
-    expression: 'tongue',
+    expression: 'grin',
     accessory: 'none',
     bg: '#ffd166',
   },
@@ -78,7 +81,7 @@ export const AVATARS: Record<string, AvatarLook> = {
     beardColor: '#3a2618',
     outfit: 'shirt-dark',
     outfitColor: '#1d1d22',
-    expression: 'tongue',
+    expression: 'smile',
     accessory: 'none',
     bg: '#8ecae6',
   },
@@ -93,7 +96,7 @@ export const AVATARS: Record<string, AvatarLook> = {
     beardColor: '#2a1b14',
     outfit: 'shirt-dark',
     outfitColor: '#1f2f5c',
-    expression: 'open',
+    expression: 'smirk',
     accessory: 'earring',
     bg: '#f4a3b5',
   },
@@ -107,7 +110,7 @@ export const AVATARS: Record<string, AvatarLook> = {
     beardColor: '#1c1411',
     outfit: 'shirt-open',
     outfitColor: '#f3f1ec',
-    expression: 'open',
+    expression: 'smile',
     accessory: 'none',
     bg: '#b8e0a0',
   },
@@ -136,7 +139,7 @@ export const AVATARS: Record<string, AvatarLook> = {
     beardColor: '#1e1510',
     outfit: 'shirt-open',
     outfitColor: '#f5f3ee',
-    expression: 'grin',
+    expression: 'smile',
     accessory: 'none',
     bg: '#ffb4a2',
   },

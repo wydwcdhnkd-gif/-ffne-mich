@@ -12,17 +12,17 @@ const DECO = [
 export function StartScreen({
   names,
   looks,
-  muted,
+  musicOn,
   onPlay,
   onRules,
-  onToggleSound,
+  onToggleMusic,
 }: {
   names: string[];
   looks: AvatarLook[];
-  muted: boolean;
+  musicOn: boolean;
   onPlay: () => void;
   onRules: () => void;
-  onToggleSound: () => void;
+  onToggleMusic: () => void;
 }) {
   return (
     <div className="start">
@@ -50,8 +50,8 @@ export function StartScreen({
         <button className="btn btn--ghost" onClick={onRules}>
           Regeln
         </button>
-        <button className="btn btn--ghost" onClick={onToggleSound} aria-pressed={!muted}>
-          {muted ? '🔇 Ton aus' : '🔊 Ton an'}
+        <button className="btn btn--ghost" onClick={onToggleMusic} aria-pressed={musicOn}>
+          {musicOn ? 'Musik: an' : 'Musik: aus'}
         </button>
       </div>
       <small className="start__foot">1 Spieler · 3 Gegner · 32 Karten</small>

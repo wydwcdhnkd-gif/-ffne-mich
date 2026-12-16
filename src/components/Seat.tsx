@@ -1,7 +1,6 @@
 import type { AvatarLook } from '../config';
 import { Player, Role, SPECIAL_TEXT } from '../game/engine';
 import { Avatar } from './Avatar';
-import { PlayingCard } from './PlayingCard';
 
 export type SeatPos = 'bottom' | 'left' | 'top' | 'right';
 
@@ -47,35 +46,29 @@ interface SeatProps {
 }
 
 export function Seat({ player, look, pos, active, passed, place, bubble }: SeatProps) {
-  const fanCount = Math.min(player.hand.length, 6);
+  const showRole = !!player.role || place !== undefined;
   return (
     <div className={`seat seat--${pos} ${active ? 'seat--active' : ''} ${passed ? 'seat--passed' : ''} ${player.finished ? 'seat--finished' : ''}`}>
       <div className="seat__avatar-wrap">
-        <Avatar look={look} size={62} className="seat__avatar" />
+        <Avatar look={look} size={60} className="seat__avatar" />
         <span className="seat__count" title="Karten auf der Hand">
+          <i className="seat__count-card" />
           {player.hand.length}
         </span>
         {player.specials.length > 0 && (
-          <span className="seat__special" title="Ansage">
+          <span className="seat__special" title={player.specials.map((k) => SPECIAL_TEXT[k]).join(', ')}>
             📣
           </span>
         )}
+        {passed && <span className="seat__tag">passt</span>}
       </div>
-      <div className="seat__name">{player.name}</div>
-      <RoleBadge role={player.role} place={place} />
+      <div className="seat__plate">
+        <span className="seat__name">{player.name}</span>
+        {showRole && <RoleBadge role={player.role} place={place} />}
+      </div>
       {player.specials.length > 0 && (
         <div className="seat__specials">{player.specials.map((k) => SPECIAL_TEXT[k]).join(' · ')}</div>
       )}
-      <div className="seat__fan">
-        {Array.from({ length: fanCount }).map((_, i) => (
-          <PlayingCard
-            key={i}
-            faceDown
-            size="xs"
-            style={{ transform: `rotate(${(i - (fanCount - 1) / 2) * 9}deg)`, marginLeft: i ? -14 : 0 }}
-          />
-        ))}
-      </div>
       {bubble && (
         <div key={bubble.id} className={`bubble bubble--${pos} bubble--${bubble.tone ?? 'play'}`}>
           {bubble.text}

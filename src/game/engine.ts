@@ -147,7 +147,7 @@ function checkSpecials(s: GameState, afterExchange: boolean) {
       emit(s, {
         kind: 'banner',
         tone: 'special',
-        title: `📣 ${p.name} hat ${SPECIAL_TEXT[key]}!`,
+        title: p.isHuman ? `📣 Du hast ${SPECIAL_TEXT[key]}!` : `📣 ${p.name} hat ${SPECIAL_TEXT[key]}!`,
         text: afterExchange ? 'Frisch durch den Kartentausch dazugekommen.' : 'Ansage gleich nach dem Austeilen.',
       });
       emit(s, { kind: 'bubble', player: p.id, text: `${SPECIAL_TEXT[key]}! 😎`, tone: 'win' });
@@ -181,7 +181,7 @@ function finishRound(s: GameState) {
     kind: 'banner',
     tone: 'round',
     title: `Runde ${s.round} vorbei`,
-    text: `👑 ${king.name} ist King – ${last.name} ist das Arschloch.`,
+    text: `👑 ${king.isHuman ? 'Du bist' : `${king.name} ist`} King – ${last.isHuman ? 'du bist' : `${last.name} ist`} das Arschloch.`,
   });
 }
 
@@ -223,7 +223,7 @@ export function newGame(setup: PlayerSetup[], rnd: () => number = Math.random): 
     kind: 'banner',
     tone: 'round',
     title: 'Runde 1',
-    text: `${players[starter].name} hat die ♣7 und fängt an.`,
+    text: players[starter].isHuman ? 'Du hast die ♣7 und fängst an.' : `${players[starter].name} hat die ♣7 und fängt an.`,
   });
   checkSpecials(s, false);
   return s;
@@ -348,7 +348,7 @@ function beginPlay(s: GameState) {
   s.phase = 'playing';
   const arsch = s.players.find((p) => p.role === 'Arschloch')!;
   s.current = arsch.id;
-  emit(s, { kind: 'banner', tone: 'info', title: 'Los geht’s!', text: `${arsch.name} (Arschloch) eröffnet die Runde.` });
+  emit(s, { kind: 'banner', tone: 'info', title: 'Los geht’s!', text: arsch.isHuman ? 'Du (Arschloch) eröffnest die Runde.' : `${arsch.name} (Arschloch) eröffnet die Runde.` });
   checkSpecials(s, true);
 }
 

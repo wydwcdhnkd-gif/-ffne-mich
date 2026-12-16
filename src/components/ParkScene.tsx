@@ -200,10 +200,6 @@ export function ParkScene() {
       </g>
       <Joint x={x + 44} y={y + 26} rot={-18} smoke />
       <Smoke x={x + 77} y={y + 15} />
-      {/* Zweiter Joint, ein paar gedrehte auf Vorrat */}
-      <Joint x={x + 20} y={y + 196} rot={8} />
-      <Joint x={x + 24} y={y + 206} rot={-4} />
-
       {/* Feuerzeug (rechts unten auf der Bank) */}
       <g transform={`translate(${x + w - 46} ${y + 176}) rotate(-24)`}>
         <rect x={-8} y={-17} width={16} height={34} rx={4} fill="#e63946" />
@@ -212,27 +208,9 @@ export function ParkScene() {
         <circle cx={-1} cy={-20} r={2.6} fill="#6c7178" />
       </g>
 
-      {/* Grinder */}
-      <g transform={`translate(${x + w - 34} ${y + 34})`}>
-        <ellipse cx={2} cy={3} rx={15} ry={15} fill="#000" opacity={0.2} />
-        <circle r={14} fill="#3fa34d" />
-        <circle r={10} fill="#348a40" />
-        {[0, 60, 120, 180, 240, 300].map((a) => (
-          <rect key={a} x={-1} y={-14} width={2} height={4} fill="#2a6e33" transform={`rotate(${a})`} />
-        ))}
-      </g>
-
       {/* Dosen im Gras / auf dem Weg */}
       <Can x={30} y={250} color="#2a9d8f" />
       <Can x={372} y={520} color="#e9c46a" />
-      <Can x={352} y={548} color="#e76f51" />
-      <Can x={60} y={600} color="#457b9d" lying rot={20} />
-
-      {/* Kippen auf dem Kies */}
-      <g opacity={0.8}>
-        <rect x={200} y={600} width={9} height={3} rx={1.5} fill="#f2ead6" transform="rotate(25 200 600)" />
-        <rect x={260} y={575} width={8} height={3} rx={1.5} fill="#d9b48a" transform="rotate(-40 260 575)" />
-      </g>
 
       {/* Abendlicht */}
       <rect width="400" height="820" fill="url(#sun)" />

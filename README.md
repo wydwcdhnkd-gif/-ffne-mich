@@ -27,6 +27,8 @@ Alles steht in **`src/config.ts`**:
   Frisur, Bart, Hautton, Outfit, Gesichtsausdruck und Accessoires lassen sich dort ändern.
 - `TIMING`: Tempo der KI und der Animationen.
 
+Musik und Soundeffekte werden im Browser erzeugt (`src/music.ts`, `src/sound.ts`), es gibt keine Audiodateien.
+
 ## Projektstruktur
 
 ```

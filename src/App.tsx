@@ -23,6 +23,7 @@ import { Bubble, RoleBadge, Seat, SeatPos } from './components/Seat';
 import { Spotlight } from './components/Spotlight';
 import { StartScreen } from './components/StartScreen';
 import { TrickArea } from './components/TrickArea';
+import { ensureMusic, isMusicOn, setMusicOn } from './music';
 import { isMuted, setMuted, sfx, unlockAudio, vibrate } from './sound';
 
 const ME = 0;
@@ -47,6 +48,7 @@ export default function App() {
   const [rulesOpen, setRulesOpen] = useState(false);
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [muted, setMutedState] = useState(isMuted());
+  const [musicOn, setMusicState] = useState(isMusicOn());
   const lastEvent = useRef(0);
   const prevPhase = useRef(game.phase);
   const phoneRef = useRef<HTMLDivElement>(null);
@@ -200,6 +202,7 @@ export default function App() {
   };
   const startGame = () => {
     unlockAudio();
+    ensureMusic();
     lastEvent.current = 0;
     setBubbles({});
     setBanners([]);
@@ -215,6 +218,10 @@ export default function App() {
     unlockAudio();
     setMuted(!muted);
     setMutedState(!muted);
+  };
+  const toggleMusic = () => {
+    setMusicOn(!musicOn);
+    setMusicState(!musicOn);
   };
 
   const playHint = (() => {
@@ -242,17 +249,17 @@ export default function App() {
 
   return (
     <div className="app">
-      <div className="phone" ref={phoneRef}>
+      <div className="phone" ref={phoneRef} onPointerDown={ensureMusic}>
         <ParkScene />
 
         {screen === 'home' ? (
           <StartScreen
             names={names}
             looks={looks}
-            muted={muted}
+            musicOn={musicOn}
             onPlay={startGame}
             onRules={() => setRulesOpen(true)}
-            onToggleSound={toggleSound}
+            onToggleMusic={toggleMusic}
           />
         ) : (
           <>
@@ -265,20 +272,27 @@ export default function App() {
                 <b>{game.round}</b>
               </div>
               <div className="topbar__logo">Arschloch</div>
-              <div className="topbar__btns">
-                <button className="icon-btn" onClick={toggleSound} aria-label={muted ? 'Ton an' : 'Ton aus'}>
-                  {muted ? '🔇' : '🔊'}
-                </button>
-                <button className="icon-btn" onClick={() => setMenuOpen((o) => !o)} aria-label="Menü">
-                  ☰
-                </button>
-              </div>
+              <button className="icon-btn" onClick={() => setMenuOpen((o) => !o)} aria-label="Menü" aria-expanded={menuOpen}>
+                ☰
+              </button>
               {menuOpen && (
-                <div className="menu" onMouseLeave={() => setMenuOpen(false)}>
-                  <button onClick={() => { setRulesOpen(true); setMenuOpen(false); }}>Regeln</button>
-                  <button onClick={startGame}>Neues Spiel</button>
-                  <button onClick={() => { setMenuOpen(false); setScreen('home'); }}>Hauptmenü</button>
-                </div>
+                <>
+                  <div className="menu-scrim" onClick={() => setMenuOpen(false)} />
+                  <div className="menu">
+                    <button onClick={toggleMusic}>
+                      <span>Musik</span>
+                      <i className={`switch ${musicOn ? 'switch--on' : ''}`} />
+                    </button>
+                    <button onClick={toggleSound}>
+                      <span>Soundeffekte</span>
+                      <i className={`switch ${!muted ? 'switch--on' : ''}`} />
+                    </button>
+                    <hr />
+                    <button onClick={() => { setRulesOpen(true); setMenuOpen(false); }}>Regeln</button>
+                    <button onClick={startGame}>Neues Spiel</button>
+                    <button onClick={() => { setMenuOpen(false); setScreen('home'); }}>Hauptmenü</button>
+                  </div>
+                </>
               )}
             </header>
 
@@ -316,7 +330,7 @@ export default function App() {
               <div className="me__info">
                 <div className="me__avatar-wrap">
                   <Avatar look={looks[ME]} size={54} />
-                  <span className="seat__count">{me.hand.length}</span>
+
                   {bubbles[ME] && (
                     <div key={bubbles[ME]!.id} className={`bubble bubble--bottom bubble--${bubbles[ME]!.tone ?? 'play'}`}>
                       {bubbles[ME]!.text}
@@ -325,7 +339,7 @@ export default function App() {
                 </div>
                 <div className="me__meta">
                   <b>{me.name}</b>
-                  <RoleBadge role={me.role} place={placeOf(ME)} />
+                  {(me.role || placeOf(ME) !== undefined) && <RoleBadge role={me.role} place={placeOf(ME)} />}
                   {me.specials.length > 0 && <span className="me__special">📣</span>}
                 </div>
                 <div className="me__actions">
