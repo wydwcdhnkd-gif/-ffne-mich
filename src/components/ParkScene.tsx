@@ -198,8 +198,9 @@ export function ParkScene() {
         <circle cx={5} cy={-2} r={2.2} fill="#a3a3a3" opacity={0.5} />
         <path d="M-3 6 l6 -2 l-1 4 z" fill="#efe9da" />
       </g>
-      <Joint x={x + 44} y={y + 26} rot={-18} smoke />
-      <Smoke x={x + 77} y={y + 15} />
+      {/* Glut-Seite liegt im Aschenbecher, Filter zeigt nach außen */}
+      <Joint x={x + 74} y={y + 15.5} rot={162} smoke />
+      <Smoke x={x + 42} y={y + 24} />
       {/* Feuerzeug (rechts unten auf der Bank) */}
       <g transform={`translate(${x + w - 46} ${y + 176}) rotate(-24)`}>
         <rect x={-8} y={-17} width={16} height={34} rx={4} fill="#e63946" />
