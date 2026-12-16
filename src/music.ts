@@ -8,6 +8,8 @@ import { getCtx, onUnlock, unlockAudio } from './audio';
 const KEY = 'arschloch.music';
 const BPM = 76;
 const EIGHTH = 60 / BPM / 2;
+/** Gesamtlautstärke der Musik – bewusst leise, nur Hintergrund. */
+const VOLUME = 0.12;
 
 let ctx: AudioContext | null = null; // gemeinsamer Kontext aus audio.ts
 let master: GainNode | null = null;
@@ -116,12 +118,12 @@ function schedule() {
     const e = step % 8;
     const chord = CHORDS[bar];
     const note = chord[PICK[e]];
-    play(note, nextTime, e === 0 ? 0.55 : 0.32 + Math.random() * 0.06);
+    play(note, nextTime, e === 0 ? 0.42 : 0.3 + Math.random() * 0.05);
     // Auf der Eins leise einen zweiten Ton dazu (voller Klang)
     if (e === 0) play(chord[3], nextTime + 0.02, 0.18);
     // Melodie nur in jedem zweiten Durchgang, damit es nicht nervt
     const m = MELODY[step % MELODY.length];
-    if (m && Math.floor(step / MELODY.length) % 2 === 1) play(m, nextTime, 0.3, 0.45);
+    if (m && Math.floor(step / MELODY.length) % 2 === 1) play(m, nextTime, 0.24, 0.45);
     nextTime += e % 2 === 0 ? EIGHTH * 1.08 : EIGHTH * 0.92; // leichter Swing
     step++;
   }
@@ -136,8 +138,11 @@ function start() {
     cache.clear();
     master = c.createGain();
     master.gain.value = 0;
-    const comp = c.createDynamicsCompressor();
-    master.connect(comp).connect(c.destination);
+    // Höhen sanft dämpfen, damit die Gitarre weich im Hintergrund bleibt
+    const soft = c.createBiquadFilter();
+    soft.type = 'lowpass';
+    soft.frequency.value = 2200;
+    master.connect(soft).connect(c.destination);
     const rev = makeReverb(c);
     reverbIn = c.createGain();
     reverbIn.connect(rev).connect(master);
@@ -148,7 +153,7 @@ function start() {
   nextTime = c.currentTime + 0.15;
   master!.gain.cancelScheduledValues(c.currentTime);
   master!.gain.setValueAtTime(master!.gain.value, c.currentTime);
-  master!.gain.setTargetAtTime(0.6, c.currentTime, 0.8); // langsam einblenden
+  master!.gain.setTargetAtTime(VOLUME, c.currentTime, 1.5); // langsam einblenden
   timer = window.setInterval(schedule, 90);
   schedule();
 }
