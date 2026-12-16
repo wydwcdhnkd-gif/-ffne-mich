@@ -47,6 +47,8 @@ export interface AvatarLook {
   /** Augenfarbe (optional) */
   eyeColor?: string;
   accessory: Accessory;
+  /** Goldkette um den Hals */
+  chain?: boolean;
   bg: string;
 }
 
@@ -68,7 +70,7 @@ export const AVATARS: Record<string, AvatarLook> = {
     outfitColor: '#f7f7f4',
     expression: 'grin',
     accessory: 'none',
-    bg: '#ffd166',
+    bg: '#f4c430',
   },
   locke: {
     note: 'Vorne links: wellige Locken mit hellen Spitzen, leichter Bart, schwarzes Hemd, Ring',
@@ -83,7 +85,8 @@ export const AVATARS: Record<string, AvatarLook> = {
     outfitColor: '#1d1d22',
     expression: 'smile',
     accessory: 'none',
-    bg: '#8ecae6',
+    chain: true,
+    bg: '#3d5a80',
   },
   frosty: {
     note: 'Hinten Mitte: Locken mit blondierten Spitzen, Schnurrbart + Kinnbart, Ohrring, dunkelblaues Hemd',
@@ -98,7 +101,8 @@ export const AVATARS: Record<string, AvatarLook> = {
     outfitColor: '#1f2f5c',
     expression: 'smirk',
     accessory: 'earring',
-    bg: '#f4a3b5',
+    chain: true,
+    bg: '#b5179e',
   },
   don: {
     note: 'Ganz rechts: nach hinten gegelte Haare, Vollbart, weißes offenes Hemd',
@@ -112,7 +116,8 @@ export const AVATARS: Record<string, AvatarLook> = {
     outfitColor: '#f3f1ec',
     expression: 'smile',
     accessory: 'none',
-    bg: '#b8e0a0',
+    chain: true,
+    bg: '#2a9d8f',
   },
   // ---- weitere Jungs vom Foto, zum Austauschen ----
   vollbart: {
@@ -127,7 +132,8 @@ export const AVATARS: Record<string, AvatarLook> = {
     outfitColor: '#18181c',
     expression: 'grin',
     accessory: 'none',
-    bg: '#cdb4db',
+    chain: true,
+    bg: '#5e548e',
   },
   lockenkopf: {
     note: 'Hinten links: dunkle Locken, Bart, weißes Hemd',
@@ -141,7 +147,8 @@ export const AVATARS: Record<string, AvatarLook> = {
     outfitColor: '#f5f3ee',
     expression: 'smile',
     accessory: 'none',
-    bg: '#ffb4a2',
+    chain: true,
+    bg: '#e76f51',
   },
   blondi: {
     note: 'Ganz links: blonde Haare, glattrasiert, helles Hemd',
@@ -155,6 +162,6 @@ export const AVATARS: Record<string, AvatarLook> = {
     outfitColor: '#e9eef2',
     expression: 'smile',
     accessory: 'none',
-    bg: '#a0e7e5',
+    bg: '#4895ef',
   },
 };

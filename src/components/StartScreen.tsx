@@ -33,7 +33,7 @@ export function StartScreen({
       </div>
       <div className="logo">
         <span className="logo__word">Arschloch</span>
-        <span className="logo__sub">Parkbank Edition</span>
+        <span className="logo__sub">Street Edition</span>
       </div>
       <div className="start__crew">
         {looks.map((l, i) => (

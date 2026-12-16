@@ -1,6 +1,6 @@
-# Arschloch – Parkbank Edition 🃏🌿
+# Arschloch – Street Edition 🃏
 
-Das Kartenspiel „Arschloch“ als Web-App im Mobile-Game-Look: du gegen 3 KI-Jungs auf einer Parkbank.
+Das Kartenspiel „Arschloch“ als Web-App im Mobile-Game-Look: du gegen 3 KI-Jungs nachts auf einer Bank an der Straßenecke (Street Edition).
 Gebaut mit Vite, React und TypeScript.
 
 ## Starten

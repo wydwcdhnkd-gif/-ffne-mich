@@ -26,7 +26,7 @@ export function PlayingCard({ card, faceDown, size = 'md', selected, disabled, d
     return (
       <div className={classes.join(' ')} style={style}>
         <div className="card__back-pattern">
-          <span>🌿</span>
+          <span>♛</span>
         </div>
       </div>
     );

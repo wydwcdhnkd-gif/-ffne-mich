@@ -1,43 +1,30 @@
 /**
- * Hintergrund: Vogelperspektive auf eine Holz-Parkbank mit Gusseisen-Wangen,
- * Rasen, Kiesweg, Abendsonne und ein paar Requisiten (Aschenbecher, Feuerzeug,
- * Joints mit Rauch, Dosen). Reines SVG, flat/cartoon.
+ * Hintergrund: nächtliche Straßenecke von oben. Eine abgerockte Holzbank mit
+ * Graffiti steht auf dem Gehweg unter einer Straßenlaterne, daneben Straße,
+ * Gullydeckel, Mülleimer, Spraydosen, Boombox und Tags auf dem Asphalt.
+ * Auf der Bank: Aschenbecher mit Joint (Glut im Aschenbecher), Feuerzeug.
+ * Reines SVG, flat/cartoon.
  */
 const SLATS = [0, 1, 2, 3, 4, 5];
 const BENCH = { x: 62, y: 282, w: 276, slat: 30, gap: 6 };
 
-function Grass() {
-  const tufts: [number, number][] = [
-    [30, 120], [120, 70], [250, 110], [350, 60], [380, 200], [20, 300], [370, 560], [40, 600],
-    [300, 690], [90, 760], [210, 210], [330, 760], [160, 640], [15, 470], [390, 420],
-  ];
+function Tag({ x, y, rot, text, fill, stroke, size = 22, opacity = 0.85 }: { x: number; y: number; rot: number; text: string; fill: string; stroke: string; size?: number; opacity?: number }) {
   return (
-    <g>
-      {tufts.map(([x, y], i) => (
-        <path
-          key={i}
-          d={`M${x} ${y} l-4 -9 M${x} ${y} l0 -11 M${x} ${y} l4 -9`}
-          stroke="#3f7a32"
-          strokeWidth={2}
-          strokeLinecap="round"
-          opacity={0.7}
-        />
-      ))}
-      {[
-        [70, 160, '#fff7b0'],
-        [300, 150, '#ffffff'],
-        [345, 640, '#ffd6e0'],
-        [55, 700, '#fff7b0'],
-        [230, 60, '#ffffff'],
-      ].map(([x, y, c], i) => (
-        <g key={`f${i}`} transform={`translate(${x} ${y})`}>
-          {[0, 72, 144, 216, 288].map((a) => (
-            <circle key={a} cx={Math.cos((a * Math.PI) / 180) * 3.2} cy={Math.sin((a * Math.PI) / 180) * 3.2} r={2.6} fill={c as string} />
-          ))}
-          <circle r={1.8} fill="#f2a900" />
-        </g>
-      ))}
-    </g>
+    <text
+      x={x}
+      y={y}
+      transform={`rotate(${rot} ${x} ${y})`}
+      fontFamily="'Permanent Marker', 'Lilita One', cursive"
+      fontSize={size}
+      fill={fill}
+      stroke={stroke}
+      strokeWidth={size / 9}
+      paintOrder="stroke"
+      opacity={opacity}
+      textAnchor="middle"
+    >
+      {text}
+    </text>
   );
 }
 
@@ -91,80 +78,156 @@ export function ParkScene() {
   return (
     <svg className="scene" viewBox="0 0 400 820" preserveAspectRatio="xMidYMid slice" aria-hidden>
       <defs>
-        <linearGradient id="grass" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#7fb04f" />
-          <stop offset="1" stopColor="#5f9440" />
-        </linearGradient>
-        <radialGradient id="sun" cx="0.85" cy="0.05" r="0.9">
-          <stop offset="0" stopColor="#ffd27a" stopOpacity={0.55} />
-          <stop offset="0.5" stopColor="#ffb35c" stopOpacity={0.15} />
-          <stop offset="1" stopColor="#ff9a3c" stopOpacity={0} />
+        <pattern id="asphalt" width="30" height="30" patternUnits="userSpaceOnUse">
+          <rect width="30" height="30" fill="#2a2c30" />
+          <circle cx="4" cy="6" r="1" fill="#3a3d42" />
+          <circle cx="19" cy="11" r="0.8" fill="#1f2124" />
+          <circle cx="11" cy="22" r="1.2" fill="#35383d" />
+          <circle cx="26" cy="26" r="0.7" fill="#43464c" />
+          <circle cx="23" cy="3" r="0.6" fill="#1c1e21" />
+        </pattern>
+        <pattern id="slabs" width="80" height="80" patternUnits="userSpaceOnUse">
+          <rect width="80" height="80" fill="#5d6066" />
+          <rect x="1.5" y="1.5" width="77" height="77" fill="#686b71" />
+          <circle cx="22" cy="30" r="1.3" fill="#56595f" />
+          <circle cx="58" cy="61" r="1.6" fill="#56595f" />
+          <path d="M60 4 l-6 14 l4 9" stroke="#505358" strokeWidth="1" fill="none" />
+        </pattern>
+        <radialGradient id="lamp" cx="0.5" cy="0.47" r="0.62">
+          <stop offset="0" stopColor="#ffcf73" stopOpacity={0.42} />
+          <stop offset="0.45" stopColor="#ffb44d" stopOpacity={0.16} />
+          <stop offset="1" stopColor="#ffb44d" stopOpacity={0} />
+        </radialGradient>
+        <radialGradient id="night" cx="0.5" cy="0.47" r="0.75">
+          <stop offset="0.45" stopColor="#05060a" stopOpacity={0} />
+          <stop offset="1" stopColor="#05060a" stopOpacity={0.7} />
         </radialGradient>
         <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#c98c52" />
-          <stop offset="1" stopColor="#a8703c" />
+          <stop offset="0" stopColor="#9a6a42" />
+          <stop offset="1" stopColor="#7b5131" />
         </linearGradient>
-        <pattern id="gravel" width="22" height="22" patternUnits="userSpaceOnUse">
-          <rect width="22" height="22" fill="#d9c7a5" />
-          <circle cx="4" cy="5" r="1.6" fill="#bfa984" />
-          <circle cx="15" cy="9" r="1.2" fill="#c8b38e" />
-          <circle cx="9" cy="17" r="1.8" fill="#b89f78" />
-          <circle cx="19" cy="19" r="1" fill="#efe2c8" />
-          <circle cx="11" cy="3" r="0.9" fill="#efe2c8" />
-        </pattern>
       </defs>
 
-      <rect width="400" height="820" fill="url(#grass)" />
-      {/* Baumschatten */}
-      <ellipse cx="40" cy="80" rx="110" ry="80" fill="#2e5a22" opacity={0.25} />
-      <ellipse cx="380" cy="780" rx="120" ry="90" fill="#2e5a22" opacity={0.22} />
-      <Grass />
+      {/* Straße oben mit Markierung */}
+      <rect width="400" height="820" fill="url(#asphalt)" />
+      <path d="M-10 72 H410" stroke="#d9d4c0" strokeWidth={5} strokeDasharray="34 26" opacity={0.55} />
+      <path d="M-10 128 H410" stroke="#c9a227" strokeWidth={3} opacity={0.45} />
 
-      {/* Kiesweg unter der Bank */}
-      <path
-        d="M-20 560 C80 520 140 560 220 540 C300 520 350 480 430 500 L430 620 C350 600 300 650 220 660 C140 670 80 640 -20 680 Z"
-        fill="url(#gravel)"
-      />
-      <path d="M-20 560 C80 520 140 560 220 540 C300 520 350 480 430 500" stroke="#a88f66" strokeWidth={3} fill="none" opacity={0.5} />
-      <path d="M-20 680 C80 640 140 670 220 660 C300 650 350 600 430 620" stroke="#a88f66" strokeWidth={3} fill="none" opacity={0.5} />
+      {/* Gehweg mit Bordstein */}
+      <rect x="0" y="150" width="400" height="460" fill="url(#slabs)" />
+      <rect x="0" y="144" width="400" height="10" fill="#8a8d93" />
+      <rect x="0" y="152" width="400" height="3" fill="#3c3e42" opacity={0.6} />
+      <rect x="0" y="606" width="400" height="8" fill="#8a8d93" />
+
+      {/* Tags auf dem Boden */}
+      <g opacity={0.9}>
+        <path d="M30 610 l10 -22 l12 14 l10 -20 l10 20 l12 -14 l10 22 z" fill="none" stroke="#f4c430" strokeWidth={4} strokeLinejoin="round" transform="rotate(-10 60 600)" />
+        <Tag x={300} y={188} rot={-6} text="KINGZ" fill="#ff4fa3" stroke="#14151a" size={30} />
+        <Tag x={80} y={186} rot={4} text="ASS!" fill="#43d9ad" stroke="#14151a" size={22} />
+        <Tag x={320} y={600} rot={-4} text="BANK BOYZ" fill="#f4c430" stroke="#14151a" size={20} opacity={0.75} />
+      </g>
+
+      {/* Gullydeckel auf der Straße */}
+      <g transform="translate(330 100)">
+        <ellipse rx={22} ry={18} fill="#1b1c1f" />
+        <ellipse rx={19} ry={15} fill="#3a3c40" />
+        {[-10, -5, 0, 5, 10].map((d) => (
+          <rect key={d} x={-16} y={d - 1} width={32} height={2} fill="#26282b" />
+        ))}
+      </g>
+
+      {/* Straßenlaterne (Mast, Arm, Leuchte) */}
+      <g>
+        <circle cx={372} cy={238} r={9} fill="#24262a" />
+        <circle cx={372} cy={238} r={5} fill="#3b3e43" />
+        <rect x={300} y={235} width={72} height={6} rx={3} fill="#24262a" />
+        <ellipse cx={300} cy={238} rx={14} ry={9} fill="#2d3035" />
+        <ellipse cx={300} cy={238} rx={9} ry={5} fill="#ffe7a3" className="lamp-bulb" />
+      </g>
+
+      {/* Mülleimer */}
+      <g transform="translate(26 470)">
+        <circle r={19} fill="#1f4d3a" />
+        <circle r={15} fill="#163a2b" />
+        <circle r={12} fill="#111" />
+        <rect x={-6} y={-8} width={9} height={6} rx={1} fill="#c9c9c9" transform="rotate(20)" />
+        <circle cx={4} cy={4} r={3} fill="#d34a3a" />
+      </g>
+
+      {/* Spraydosen */}
+      <g transform="translate(372 505) rotate(70)">
+        <rect x={-16} y={-6} width={30} height={12} rx={5} fill="#ff4fa3" />
+        <rect x={14} y={-4} width={5} height={8} rx={1.5} fill="#ddd" />
+        <rect x={-16} y={-6} width={30} height={4} rx={2} fill="#fff" opacity={0.25} />
+      </g>
+      <g transform="translate(352 528) rotate(-30)">
+        <rect x={-16} y={-6} width={30} height={12} rx={5} fill="#43d9ad" />
+        <rect x={14} y={-4} width={5} height={8} rx={1.5} fill="#ddd" />
+      </g>
+
+      {/* Boombox */}
+      <g transform="translate(46 575) rotate(-8)">
+        <rect x={-30} y={-15} width={60} height={30} rx={6} fill="#1b1c20" />
+        <rect x={-26} y={-11} width={52} height={22} rx={4} fill="#2c2e33" />
+        <circle cx={-14} cy={0} r={8} fill="#111" stroke="#666" strokeWidth={1.5} />
+        <circle cx={14} cy={0} r={8} fill="#111" stroke="#666" strokeWidth={1.5} />
+        <circle cx={-14} cy={0} r={3} fill="#555" />
+        <circle cx={14} cy={0} r={3} fill="#555" />
+        <rect x={-5} y={-8} width={10} height={4} rx={1} fill="#43d9ad" opacity={0.8} />
+        <path d="M-24 -15 Q0 -26 24 -15" stroke="#888" strokeWidth={2.5} fill="none" />
+      </g>
+
+      {/* Kippen */}
+      <g opacity={0.85}>
+        <rect x={150} y={590} width={9} height={3} rx={1.5} fill="#f2ead6" transform="rotate(25 150 590)" />
+        <rect x={250} y={170} width={8} height={3} rx={1.5} fill="#d9b48a" transform="rotate(-40 250 170)" />
+        <rect x={20} y={300} width={8} height={3} rx={1.5} fill="#f2ead6" transform="rotate(70 20 300)" />
+      </g>
 
       {/* Bank-Schatten */}
-      <rect x={x + 14} y={y + 18} width={w} height={benchH + 14} rx={10} fill="#1f3a16" opacity={0.3} />
+      <rect x={x + 14} y={y + 18} width={w} height={benchH + 14} rx={10} fill="#000" opacity={0.35} />
 
       {/* Rückenlehne (oben) */}
-      <rect x={x - 4} y={y - 36} width={w + 8} height={13} rx={4} fill="url(#wood)" stroke="#7d4f26" strokeWidth={1.2} />
-      <rect x={x - 4} y={y - 19} width={w + 8} height={11} rx={4} fill="url(#wood)" stroke="#7d4f26" strokeWidth={1.2} />
+      <rect x={x - 4} y={y - 36} width={w + 8} height={13} rx={4} fill="url(#wood)" stroke="#4f3219" strokeWidth={1.2} />
+      <rect x={x - 4} y={y - 19} width={w + 8} height={11} rx={4} fill="url(#wood)" stroke="#4f3219" strokeWidth={1.2} />
 
       {/* Sitzlatten */}
       {SLATS.map((i) => {
         const sy = y + i * (slat + gap);
         return (
           <g key={i}>
-            <rect x={x} y={sy} width={w} height={slat} rx={5} fill="url(#wood)" stroke="#7d4f26" strokeWidth={1.2} />
+            <rect x={x} y={sy} width={w} height={slat} rx={5} fill="url(#wood)" stroke="#4f3219" strokeWidth={1.2} />
             {/* Maserung */}
             <path
               d={`M${x + 12} ${sy + 9 + (i % 2) * 4} C${x + 80} ${sy + 4} ${x + 140} ${sy + 16} ${x + w - 20} ${sy + 8}`}
-              stroke="#8f5c2e"
+              stroke="#5e3d22"
               strokeWidth={1}
               fill="none"
               opacity={0.45}
             />
             <path
               d={`M${x + 30} ${sy + 20} C${x + 100} ${sy + 24} ${x + 170} ${sy + 15} ${x + w - 40} ${sy + 21}`}
-              stroke="#8f5c2e"
+              stroke="#5e3d22"
               strokeWidth={0.8}
               fill="none"
               opacity={0.35}
             />
             <ellipse cx={x + 60 + i * 31} cy={sy + 15} rx={4} ry={2} fill="#8a5a2c" opacity={0.4} />
             {/* Verwitterte Kante */}
-            <rect x={x} y={sy} width={w} height={4} rx={2} fill="#e0a86b" opacity={0.45} />
+            <rect x={x} y={sy} width={w} height={4} rx={2} fill="#b98a5d" opacity={0.35} />
             {/* Schrauben */}
             <circle cx={x + 14} cy={sy + 15} r={2} fill="#3b3b3b" />
             <circle cx={x + w - 14} cy={sy + 15} r={2} fill="#3b3b3b" />
           </g>
         );
       })}
+
+      {/* Graffiti auf der Bank */}
+      <Tag x={x + w / 2} y={y - 24} rot={-1} text="STRASSENKÖNIGE" fill="#fff" stroke="#14151a" size={11} opacity={0.8} />
+      <Tag x={x + w - 60} y={y + 23} rot={-4} text="K1NG" fill="#f4c430" stroke="#14151a" size={16} opacity={0.8} />
+      <Tag x={x + 70} y={y + 167} rot={3} text="♠ PIK ♠" fill="#ff4fa3" stroke="#14151a" size={13} opacity={0.7} />
+      <rect x={x + w - 92} y={y + 116} width={22} height={14} rx={2} fill="#f4f1e8" transform={`rotate(12 ${x + w - 81} ${y + 123})`} opacity={0.9} />
+      <circle cx={x + w - 81} cy={y + 123} r={4} fill="#e63946" opacity={0.85} />
 
       {/* Gusseisen-Wangen links/rechts */}
       {[x - 14, x + w + 2].map((ix, k) => (
@@ -209,12 +272,13 @@ export function ParkScene() {
         <circle cx={-1} cy={-20} r={2.6} fill="#6c7178" />
       </g>
 
-      {/* Dosen im Gras / auf dem Weg */}
-      <Can x={30} y={250} color="#2a9d8f" />
-      <Can x={372} y={520} color="#e9c46a" />
+      {/* Dosen */}
+      <Can x={30} y={250} color="#2b2b2b" />
+      <Can x={x + w - 20} y={y + 196} color="#c9a227" />
 
-      {/* Abendlicht */}
-      <rect width="400" height="820" fill="url(#sun)" />
+      {/* Laternenlicht + Nacht-Vignette */}
+      <rect width="400" height="820" fill="url(#lamp)" style={{ mixBlendMode: 'screen' }} />
+      <rect width="400" height="820" fill="url(#night)" />
     </svg>
   );
 }

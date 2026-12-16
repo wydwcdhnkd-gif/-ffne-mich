@@ -253,6 +253,13 @@ export function Avatar({ look, size = 64, className }: { look: AvatarLook; size?
         <circle cx={60} cy={60} r={44} fill="#fff" opacity={0.18} />
         <Hair look={look} front={false} />
         <Outfit look={look} />
+        {look.chain && (
+          <g>
+            <path d="M45 92 Q60 112 75 92" stroke="#8a6a12" strokeWidth={3.6} fill="none" strokeLinecap="round" />
+            <path d="M45 92 Q60 112 75 92" stroke="#f4c430" strokeWidth={2.4} fill="none" strokeLinecap="round" strokeDasharray="2.2 1.4" />
+            <circle cx={60} cy={103.5} r={3.4} fill="#f4c430" stroke="#8a6a12" strokeWidth={1} />
+          </g>
+        )}
         <path d="M50 76 L50 93 Q60 98 70 93 L70 76Z" fill={skinShade} />
         {/* Ohren */}
         <ellipse cx={35} cy={61} rx={5} ry={7} fill={skin} />
