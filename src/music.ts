@@ -8,8 +8,33 @@ import { getCtx, onUnlock, unlockAudio } from './audio';
 const KEY = 'arschloch.music';
 const BPM = 76;
 const EIGHTH = 60 / BPM / 2;
-/** Gesamtlautstärke der Musik – bewusst leise, nur Hintergrund. */
-const VOLUME = 0.12;
+/** Maximale Musiklautstärke (Regler auf 100 %). Standard 40 % ≈ leiser Hintergrund. */
+const MAX_GAIN = 0.3;
+const VOL_KEY = 'arschloch.musicVolume';
+let level = (() => {
+  try {
+    const v = parseFloat(localStorage.getItem(VOL_KEY) ?? '');
+    return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0.4;
+  } catch {
+    return 0.4;
+  }
+})();
+
+export const getMusicVolume = () => level;
+
+/** Musiklautstärke 0–1 setzen (wirkt sofort und wird gespeichert). */
+export function setMusicVolume(v: number) {
+  level = Math.min(1, Math.max(0, v));
+  try {
+    localStorage.setItem(VOL_KEY, String(level));
+  } catch {
+    /* egal */
+  }
+  if (ctx && master && timer !== null) {
+    master.gain.cancelScheduledValues(ctx.currentTime);
+    master.gain.setTargetAtTime(level * MAX_GAIN, ctx.currentTime, 0.05);
+  }
+}
 
 let ctx: AudioContext | null = null; // gemeinsamer Kontext aus audio.ts
 let master: GainNode | null = null;
@@ -153,7 +178,7 @@ function start() {
   nextTime = c.currentTime + 0.15;
   master!.gain.cancelScheduledValues(c.currentTime);
   master!.gain.setValueAtTime(master!.gain.value, c.currentTime);
-  master!.gain.setTargetAtTime(VOLUME, c.currentTime, 1.5); // langsam einblenden
+  master!.gain.setTargetAtTime(level * MAX_GAIN, c.currentTime, 1.5); // langsam einblenden
   timer = window.setInterval(schedule, 90);
   schedule();
 }

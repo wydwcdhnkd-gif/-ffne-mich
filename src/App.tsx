@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AVATARS, PLAYERS, TIMING } from './config';
 import { Card, COMBO_NAME, RANK_NAME } from './game/cards';
 import { chooseAsk, chooseGiveBack, chooseMove } from './game/ai';
@@ -23,8 +23,8 @@ import { Bubble, RoleBadge, Seat, SeatPos } from './components/Seat';
 import { Spotlight } from './components/Spotlight';
 import { StartScreen } from './components/StartScreen';
 import { TrickArea } from './components/TrickArea';
-import { ensureMusic, isMusicOn, setMusicOn } from './music';
-import { isMuted, setMuted, sfx, unlockAudio, vibrate } from './sound';
+import { ensureMusic, getMusicVolume, isMusicOn, setMusicOn, setMusicVolume } from './music';
+import { getSfxVolume, isMuted, setMuted, setSfxVolume, sfx, unlockAudio, vibrate } from './sound';
 
 const ME = 0;
 const SEATS: SeatPos[] = ['bottom', 'left', 'top', 'right'];
@@ -49,6 +49,8 @@ export default function App() {
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [muted, setMutedState] = useState(isMuted());
   const [musicOn, setMusicState] = useState(isMusicOn());
+  const [musicVol, setMusicVol] = useState(Math.round(getMusicVolume() * 100));
+  const [sfxVol, setSfxVol] = useState(Math.round(getSfxVolume() * 100));
   const lastEvent = useRef(0);
   const prevPhase = useRef(game.phase);
   const phoneRef = useRef<HTMLDivElement>(null);
@@ -283,10 +285,29 @@ export default function App() {
                       <span>Musik</span>
                       <i className={`switch ${musicOn ? 'switch--on' : ''}`} />
                     </button>
+                    <VolumeSlider
+                      label="Musiklautstärke"
+                      value={musicVol}
+                      disabled={!musicOn}
+                      onChange={(v) => {
+                        setMusicVol(v);
+                        setMusicVolume(v / 100);
+                      }}
+                    />
                     <button onClick={toggleSound}>
                       <span>Soundeffekte</span>
                       <i className={`switch ${!muted ? 'switch--on' : ''}`} />
                     </button>
+                    <VolumeSlider
+                      label="Effektlautstärke"
+                      value={sfxVol}
+                      disabled={muted}
+                      onChange={(v) => {
+                        setSfxVol(v);
+                        setSfxVolume(v / 100);
+                      }}
+                      onCommit={() => sfx('card')}
+                    />
                     <hr />
                     <button onClick={() => { setRulesOpen(true); setMenuOpen(false); }}>Regeln</button>
                     <button onClick={startGame}>Neues Spiel</button>
@@ -378,6 +399,42 @@ export default function App() {
         {rulesOpen && <RulesDialog onClose={() => setRulesOpen(false)} />}
       </div>
     </div>
+  );
+}
+
+function VolumeSlider({
+  label,
+  value,
+  disabled,
+  onChange,
+  onCommit,
+}: {
+  label: string;
+  value: number;
+  disabled?: boolean;
+  onChange: (v: number) => void;
+  onCommit?: () => void;
+}) {
+  return (
+    <label className={`vol ${disabled ? 'vol--off' : ''}`}>
+      <span className="vol__icon" aria-hidden>
+        {value === 0 ? '🔈' : value < 50 ? '🔉' : '🔊'}
+      </span>
+      <input
+        type="range"
+        min={0}
+        max={100}
+        step={5}
+        value={value}
+        disabled={disabled}
+        aria-label={label}
+        style={{ '--fill': `${value}%` } as CSSProperties}
+        onChange={(e) => onChange(Number(e.target.value))}
+        onPointerUp={onCommit}
+        onKeyUp={onCommit}
+      />
+      <span className="vol__num">{value}</span>
+    </label>
   );
 }
 

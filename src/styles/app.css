@@ -568,3 +568,27 @@ button { font: inherit; color: inherit; }
 
 /* Menü liegt über Bannern */
 .topbar { z-index: 70; }
+
+/* ---------- Lautstärke-Regler im Menü ---------- */
+.menu { min-width: 236px; }
+.vol { display: flex; align-items: center; gap: 8px; padding: 2px 12px 8px; }
+.vol--off { opacity: 0.4; }
+.vol__icon { font-size: 15px; width: 20px; text-align: center; }
+.vol__num { font-size: 12px; font-weight: 900; width: 26px; text-align: right; color: #7a6a55; }
+.vol input {
+  flex: 1; height: 32px; margin: 0; background: transparent; -webkit-appearance: none; appearance: none; cursor: pointer;
+}
+.vol input:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; border-radius: 8px; }
+.vol input::-webkit-slider-runnable-track {
+  height: 8px; border-radius: 4px;
+  background: linear-gradient(to right, #34a853 var(--fill), #e3d7c1 var(--fill));
+}
+.vol input::-moz-range-track { height: 8px; border-radius: 4px; background: #e3d7c1; }
+.vol input::-moz-range-progress { height: 8px; border-radius: 4px; background: #34a853; }
+.vol input::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 24px; height: 24px; margin-top: -8px; border-radius: 50%;
+  background: #fff; border: 2px solid #34a853; box-shadow: 0 2px 5px rgba(0,0,0,.3);
+}
+.vol input::-moz-range-thumb {
+  width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 2px solid #34a853; box-shadow: 0 2px 5px rgba(0,0,0,.3);
+}

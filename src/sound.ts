@@ -17,6 +17,28 @@ let muted = (() => {
   }
 })();
 
+const VOL_KEY = 'arschloch.sfxVolume';
+/** Effektlautstärke 0–1; 0.8 entspricht der ursprünglichen Lautstärke. */
+let level = (() => {
+  try {
+    const v = parseFloat(localStorage.getItem(VOL_KEY) ?? '');
+    return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0.8;
+  } catch {
+    return 0.8;
+  }
+})();
+const gainScale = () => level / 0.8;
+
+export const getSfxVolume = () => level;
+export function setSfxVolume(v: number) {
+  level = Math.min(1, Math.max(0, v));
+  try {
+    localStorage.setItem(VOL_KEY, String(level));
+  } catch {
+    /* egal */
+  }
+}
+
 export const isMuted = () => muted;
 export function setMuted(m: boolean) {
   muted = m;
@@ -37,7 +59,7 @@ function tone(freq: number, start: number, dur: number, type: OscillatorType = '
   o.frequency.setValueAtTime(freq, t);
   if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
   g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol * gainScale()), t + 0.01);
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   o.connect(g).connect(ctx.destination);
   o.start(t);
@@ -56,7 +78,7 @@ function noise(start: number, dur: number, vol = 0.12) {
   f.type = 'highpass';
   f.frequency.value = 1800;
   const g = ctx.createGain();
-  g.gain.value = vol;
+  g.gain.value = vol * gainScale();
   src.buffer = buf;
   src.connect(f).connect(g).connect(ctx.destination);
   src.start(t);
@@ -64,7 +86,7 @@ function noise(start: number, dur: number, vol = 0.12) {
 
 export function sfx(name: Sfx) {
   const ctx = getCtx();
-  if (muted || !ctx || ctx.state !== 'running') return;
+  if (muted || level <= 0 || !ctx || ctx.state !== 'running') return;
   switch (name) {
     case 'card':
       noise(0, 0.08, 0.22);
