@@ -22,6 +22,8 @@ import { BENCH_CENTER, ParkScene } from './components/ParkScene';
 import { Bubble, RoleBadge, Seat, SeatPos } from './components/Seat';
 import { Spotlight } from './components/Spotlight';
 import { StartScreen } from './components/StartScreen';
+import { StatsDialog } from './components/StatsDialog';
+import { recordAsk, recordPass, recordPlay, recordRoundEnd, recordSpecial, recordTrickWon } from './stats';
 import { TrickArea } from './components/TrickArea';
 import { ensureMusic, getMusicVolume, isMusicOn, setMusicOn, setMusicVolume } from './music';
 import { getSfxVolume, isMuted, setMuted, setSfxVolume, sfx, unlockAudio, vibrate } from './sound';
@@ -47,6 +49,7 @@ export default function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
   const [summaryOpen, setSummaryOpen] = useState(false);
+  const [statsOpen, setStatsOpen] = useState(false);
   const [muted, setMutedState] = useState(isMuted());
   const [musicOn, setMusicState] = useState(isMusicOn());
   const [musicVol, setMusicVol] = useState(Math.round(getMusicVolume() * 100));
@@ -58,7 +61,7 @@ export default function App() {
   const me = game.players[ME];
   const top = topOfPile(game);
   const myTurn = game.phase === 'playing' && game.current === ME;
-  const paused = screen !== 'game' || rulesOpen || summaryOpen;
+  const paused = screen !== 'game' || rulesOpen || summaryOpen || statsOpen;
   const exchangeStep = game.phase === 'exchange' ? game.exchangeSteps[game.exchangeIndex] : undefined;
 
   // --- Events → Sprechblasen, Banner, Sounds -------------------------------
@@ -88,9 +91,28 @@ export default function App() {
   const asksLen = game.exchangeAsks.length;
   useEffect(() => {
     if (!asksLen) return;
-    sfx(game.exchangeAsks[asksLen - 1].hit ? 'yes' : 'no');
+    const last = game.exchangeAsks[asksLen - 1];
+    sfx(last.hit ? 'yes' : 'no');
+    if (exchangeStep?.taker === ME) recordAsk(last.hit);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [asksLen]);
+
+  // --- Statistik: Stiche, Ansagen ------------------------------------------
+  const trickDone = game.phase === 'playing' && game.pendingLeader !== null;
+  useEffect(() => {
+    if (!trickDone || game.lastPlayer !== ME) return;
+    const t = topOfPile(game);
+    recordTrickWon(!!t && t.cards[0].rank === 'A');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [trickDone]);
+  const seenSpecials = useRef<string>('');
+  useEffect(() => {
+    const key = `${game.round}:${me.specials.join(',')}`;
+    if (key === seenSpecials.current) return;
+    const prev = seenSpecials.current.startsWith(`${game.round}:`) ? seenSpecials.current.split(':')[1].split(',') : [];
+    seenSpecials.current = key;
+    for (const k of me.specials) if (!prev.includes(k)) recordSpecial(k);
+  }, [game.round, me.specials]);
 
   // Du bist dran → kurzer Ton + Vibration
   useEffect(() => {
@@ -114,6 +136,7 @@ export default function App() {
     }
     if (prevPhase.current !== 'roundOver' && game.phase === 'roundOver') {
       sfx(game.finishOrder[0] === ME ? 'fanfare' : 'win');
+      recordRoundEnd(game.finishOrder, game.players.map((p) => p.name), ME, game.players[ME].prevRole);
     }
     if (prevPhase.current === 'roundOver' && game.phase === 'exchange') sfx('deal');
     prevPhase.current = game.phase;
@@ -194,11 +217,13 @@ export default function App() {
 
   const doPlay = () => {
     if (!canPlay) return;
+    recordPlay(selCards, selCards.length === me.hand.length);
     setGame((g) => playCards(g, ME, selCards));
     setSelected(new Set());
   };
   const doPass = () => {
     if (!canPass) return;
+    recordPass();
     setGame((g) => passTurn(g, ME));
     setSelected(new Set());
   };
@@ -261,6 +286,7 @@ export default function App() {
             musicOn={musicOn}
             onPlay={startGame}
             onRules={() => setRulesOpen(true)}
+            onStats={() => setStatsOpen(true)}
             onToggleMusic={toggleMusic}
           />
         ) : (
@@ -309,6 +335,7 @@ export default function App() {
                       onCommit={() => sfx('card')}
                     />
                     <hr />
+                    <button onClick={() => { setStatsOpen(true); setMenuOpen(false); }}>Statistik</button>
                     <button onClick={() => { setRulesOpen(true); setMenuOpen(false); }}>Regeln</button>
                     <button onClick={startGame}>Neues Spiel</button>
                     <button onClick={() => { setMenuOpen(false); setScreen('home'); }}>Hauptmenü</button>
@@ -397,6 +424,7 @@ export default function App() {
           </>
         )}
         {rulesOpen && <RulesDialog onClose={() => setRulesOpen(false)} />}
+        {statsOpen && <StatsDialog me={names[ME]} onClose={() => setStatsOpen(false)} />}
       </div>
     </div>
   );

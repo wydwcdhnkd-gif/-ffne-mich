@@ -15,6 +15,7 @@ export function StartScreen({
   musicOn,
   onPlay,
   onRules,
+  onStats,
   onToggleMusic,
 }: {
   names: string[];
@@ -22,6 +23,7 @@ export function StartScreen({
   musicOn: boolean;
   onPlay: () => void;
   onRules: () => void;
+  onStats: () => void;
   onToggleMusic: () => void;
 }) {
   return (
@@ -49,6 +51,9 @@ export function StartScreen({
       <div className="start__row">
         <button className="btn btn--ghost" onClick={onRules}>
           Regeln
+        </button>
+        <button className="btn btn--ghost" onClick={onStats}>
+          Statistik
         </button>
         <button className="btn btn--ghost" onClick={onToggleMusic} aria-pressed={musicOn}>
           {musicOn ? 'Musik: an' : 'Musik: aus'}

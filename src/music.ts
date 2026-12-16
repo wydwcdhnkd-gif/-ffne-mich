@@ -1,7 +1,7 @@
 /**
  * Hintergrundmusik im Lo-Fi-Hip-Hop-Stil: gezupfte Gitarre (Karplus-Strong) in Moll,
- * dazu ein entspannter Boom-Bap-Beat (Kick, Snare, Hi-Hat mit Swing) und leises
- * Vinyl-Knistern. Alles wird im Browser erzeugt – keine Audiodateien nötig.
+ * dazu ein entspannter Boom-Bap-Beat (Kick, Snare, Hi-Hat mit Swing).
+ * Alles wird im Browser erzeugt – keine Audiodateien nötig.
  */
 import { getCtx, onUnlock, unlockAudio } from './audio';
 
@@ -154,6 +154,7 @@ function noise(c: AudioContext): AudioBuffer {
 
 function env(c: AudioContext, t: number, peak: number, dur: number): GainNode {
   const g = c.createGain();
+  g.gain.value = 0; // vor dem Anschlag absolut still
   g.gain.setValueAtTime(0.0001, t);
   g.gain.exponentialRampToValueAtTime(peak, t + 0.004);
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
@@ -179,7 +180,7 @@ function snare(t: number) {
   bp.type = 'bandpass';
   bp.frequency.value = 1700;
   bp.Q.value = 0.8;
-  n.connect(bp).connect(env(ctx, t, 0.38, 0.2));
+  n.connect(bp).connect(env(ctx, t, 0.26, 0.16));
   n.start(t, Math.random() * 0.5);
   n.stop(t + 0.22);
   const o = ctx.createOscillator();
@@ -196,23 +197,13 @@ function hat(t: number, vol: number) {
   n.buffer = noise(ctx);
   const hp = ctx.createBiquadFilter();
   hp.type = 'highpass';
-  hp.frequency.value = 7000;
-  n.connect(hp).connect(env(ctx, t, vol, 0.045));
+  hp.frequency.value = 8000;
+  const lp = ctx.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.value = 11000;
+  n.connect(hp).connect(lp).connect(env(ctx, t, vol, 0.035));
   n.start(t, Math.random() * 0.5);
   n.stop(t + 0.06);
-}
-
-/** Leises Vinyl-Knistern: vereinzelte kurze Klicks. */
-function crackle(t: number) {
-  if (!ctx || Math.random() > 0.35) return;
-  const n = ctx.createBufferSource();
-  n.buffer = noise(ctx);
-  const hp = ctx.createBiquadFilter();
-  hp.type = 'highpass';
-  hp.frequency.value = 3000;
-  n.connect(hp).connect(env(ctx, t + Math.random() * SIXTEENTH, 0.05 + Math.random() * 0.05, 0.008));
-  n.start(t, Math.random() * 0.5);
-  n.stop(t + SIXTEENTH + 0.02);
 }
 
 function schedule() {
@@ -224,9 +215,8 @@ function schedule() {
     if (step >= 16) {
       if (KICK[s16]) kick(nextTime);
       if (SNARE[s16]) snare(nextTime);
-      if (HAT[s16]) hat(nextTime, s16 % 4 === 0 ? 0.16 : 0.09);
+      if (HAT[s16]) hat(nextTime, s16 % 4 === 0 ? 0.07 : 0.04);
     }
-    crackle(nextTime);
     // Gitarre auf jeder Achtel
     if (s16 % 2 === 0) {
       const e = s16 / 2;
