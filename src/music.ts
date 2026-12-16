@@ -3,11 +3,13 @@
  * eine ruhige Akkordfolge im Fingerpicking, eine kleine Melodie und etwas Hall.
  * Alles wird im Browser erzeugt – keine Audiodateien nötig.
  */
+import { getCtx, onUnlock, unlockAudio } from './audio';
+
 const KEY = 'arschloch.music';
 const BPM = 76;
 const EIGHTH = 60 / BPM / 2;
 
-let ctx: AudioContext | null = null;
+let ctx: AudioContext | null = null; // gemeinsamer Kontext aus audio.ts
 let master: GainNode | null = null;
 let reverbIn: GainNode | null = null;
 let timer: number | null = null;
@@ -126,31 +128,27 @@ function schedule() {
 }
 
 function start() {
-  if (!ctx) {
-    try {
-      ctx = new AudioContext();
-    } catch {
-      return;
-    }
-    master = ctx.createGain();
+  const c = getCtx();
+  if (!c) return;
+  if (ctx !== c) {
+    // Ausgabekette einmalig an den gemeinsamen Kontext hängen
+    ctx = c;
+    cache.clear();
+    master = c.createGain();
     master.gain.value = 0;
-    const comp = ctx.createDynamicsCompressor();
-    master.connect(comp).connect(ctx.destination);
-    const rev = makeReverb(ctx);
-    reverbIn = ctx.createGain();
+    const comp = c.createDynamicsCompressor();
+    master.connect(comp).connect(c.destination);
+    const rev = makeReverb(c);
+    reverbIn = c.createGain();
     reverbIn.connect(rev).connect(master);
-    document.addEventListener('visibilitychange', () => {
-      if (!ctx) return;
-      if (document.hidden) void ctx.suspend();
-      else if (enabled && timer !== null) void ctx.resume();
-    });
   }
-  if (ctx.state === 'suspended') void ctx.resume();
+  if (c.state !== 'running') void c.resume();
   if (timer !== null) return;
   step = 0;
-  nextTime = ctx.currentTime + 0.15;
-  master!.gain.cancelScheduledValues(ctx.currentTime);
-  master!.gain.setTargetAtTime(0.32, ctx.currentTime, 1.2); // langsam einblenden
+  nextTime = c.currentTime + 0.15;
+  master!.gain.cancelScheduledValues(c.currentTime);
+  master!.gain.setValueAtTime(master!.gain.value, c.currentTime);
+  master!.gain.setTargetAtTime(0.6, c.currentTime, 0.8); // langsam einblenden
   timer = window.setInterval(schedule, 90);
   schedule();
 }
@@ -164,8 +162,14 @@ function stop() {
 
 /** Aus einem Klick heraus aufrufen (Browser-Regel für Audio). */
 export function ensureMusic() {
+  unlockAudio();
   if (enabled) start();
 }
+
+// Sobald Audio freigeschaltet ist, Musik starten (falls an)
+onUnlock(() => {
+  if (enabled) start();
+});
 
 export function setMusicOn(on: boolean) {
   enabled = on;
@@ -174,6 +178,8 @@ export function setMusicOn(on: boolean) {
   } catch {
     /* egal */
   }
-  if (on) start();
-  else stop();
+  if (on) {
+    unlockAudio();
+    start();
+  } else stop();
 }

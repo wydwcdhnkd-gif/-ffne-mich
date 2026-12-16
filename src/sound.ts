@@ -4,8 +4,11 @@
  */
 type Sfx = 'card' | 'pass' | 'win' | 'special' | 'turn' | 'deal' | 'tap' | 'yes' | 'no' | 'fanfare';
 
+import { getCtx, unlockAudio } from './audio';
+
+export { unlockAudio };
+
 const KEY = 'arschloch.muted';
-let ctx: AudioContext | null = null;
 let muted = (() => {
   try {
     return localStorage.getItem(KEY) === '1';
@@ -24,17 +27,8 @@ export function setMuted(m: boolean) {
   }
 }
 
-/** Muss aus einem Klick heraus aufgerufen werden. */
-export function unlockAudio() {
-  try {
-    if (!ctx) ctx = new AudioContext();
-    if (ctx.state === 'suspended') void ctx.resume();
-  } catch {
-    ctx = null;
-  }
-}
-
 function tone(freq: number, start: number, dur: number, type: OscillatorType = 'sine', vol = 0.18, slideTo?: number) {
+  const ctx = getCtx();
   if (!ctx) return;
   const t = ctx.currentTime + start;
   const o = ctx.createOscillator();
@@ -51,6 +45,7 @@ function tone(freq: number, start: number, dur: number, type: OscillatorType = '
 }
 
 function noise(start: number, dur: number, vol = 0.12) {
+  const ctx = getCtx();
   if (!ctx) return;
   const t = ctx.currentTime + start;
   const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
@@ -68,6 +63,7 @@ function noise(start: number, dur: number, vol = 0.12) {
 }
 
 export function sfx(name: Sfx) {
+  const ctx = getCtx();
   if (muted || !ctx || ctx.state !== 'running') return;
   switch (name) {
     case 'card':

@@ -249,7 +249,7 @@ export default function App() {
 
   return (
     <div className="app">
-      <div className="phone" ref={phoneRef} onPointerDown={ensureMusic}>
+      <div className="phone" ref={phoneRef}>
         <ParkScene />
 
         {screen === 'home' ? (
