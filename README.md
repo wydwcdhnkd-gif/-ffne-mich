@@ -16,7 +16,7 @@ Weitere Befehle:
 |-------------------|------------------------------------------------|
 | `npm run build`   | Typprüfung und Produktions-Build nach `dist/`  |
 | `npm run preview` | Den gebauten Stand lokal ansehen               |
-| `npm test`        | Tests der Spiellogik (inkl. 60 simulierter Runden) |
+| `npm test`        | Tests der Spiellogik (inkl. 60 simulierter Runden mit blindem Tausch) |
 
 ## Anpassen: Namen & Avatare
 
@@ -48,6 +48,8 @@ src/
 - Gelegt werden Einzelkarten, Paare, Drillinge oder Vierlinge, und zwar gleich viele Karten mit höherem Wert.
 - Wer passt, ist bis zum nächsten Stich raus. Ein Ass beendet den Stich sofort.
 - Ränge: King, Vize-King, Vize-Arschloch, Arschloch.
-- Tausch: Der King nimmt sich 2 Karten vom Arschloch (höchstens 1 Ass), ein Ex-Arschloch als King 4 Karten.
-  Vize-King und Vize-Arschloch tauschen 1 Karte.
+- Tausch (blind): Der King sieht die Karten des Arschlochs nicht, sondern fragt nach Werten („Hast du ein Ass?“).
+  Hat es den Wert, muss es eine Karte davon abgeben (lügen geht nicht), sonst fragt der King weiter.
+  2 Karten, höchstens 1 Ass. Ein Ex-Arschloch als King fragt nach 4 Karten. Vize-King fragt das Vize-Arschloch nach 1 Karte.
+  Danach gibt der Fragende gleich viele eigene Karten zurück.
 - 3 Asse oder 4 Zehner werden automatisch angesagt, auch wenn sie erst durch den Tausch zusammenkommen.

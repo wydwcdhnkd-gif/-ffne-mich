@@ -46,6 +46,7 @@ export function Hand({ cards, selected, playable, onToggle }: Props) {
               left: start + i * step,
               transform: `translateY(${lift - (sel ? 22 : 0)}px) rotate(${rot}deg)`,
               zIndex: i + 1,
+              animationDelay: `${i * 70}ms`,
             }}
             className="hand__card"
           />

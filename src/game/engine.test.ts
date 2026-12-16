@@ -1,7 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { Card, RANK_ORDER, createDeck } from './cards';
-import { chooseExchange, chooseMove } from './ai';
-import { GameState, applyExchange, clearTrick, newGame, passTurn, playCards, startNextRound, validateExchange } from './engine';
+import { chooseAsk, chooseGiveBack, chooseMove } from './ai';
+import { GameState, askForRank, canAsk, clearTrick, giveBack, newGame, passTurn, playCards, startNextRound } from './engine';
+
+/** Kompletter KI-Tauschschritt: so lange fragen, bis genug Karten da sind, dann zurückgeben. */
+function aiExchangeStep(g: GameState): GameState {
+  const step = g.exchangeSteps[g.exchangeIndex];
+  let guard = 0;
+  while (g.exchangeTaken.length < step.count && guard++ < 20) {
+    const r = chooseAsk(g);
+    if (!r) throw new Error('KI weiß nicht, was sie fragen soll');
+    g = askForRank(g, r);
+  }
+  return giveBack(g, chooseGiveBack(g));
+}
 import { canBeat } from './rules';
 
 const setup = [
@@ -83,12 +95,13 @@ describe('Spielablauf', () => {
       }
       if (g.phase === 'exchange') {
         const step = g.exchangeSteps[g.exchangeIndex];
-        const choice = chooseExchange(g, step);
-        expect(validateExchange(g, step, choice.taken, choice.given)).toBeNull();
-        expect(choice.taken.filter((x) => x.rank === 'A').length).toBeLessThanOrEqual(step.aceLimit ? 1 : 4);
         if (g.players[step.taker].prevRole === 'Arschloch' && step.aceLimit) expect(step.count).toBe(4);
-        g = applyExchange(g, choice.taken, choice.given);
-        expect(g.players.every((p) => p.hand.length === 8)).toBe(true);
+        g = aiExchangeStep(g);
+        const rec = g.exchangeResults[g.exchangeResults.length - 1];
+        expect(rec.taken).toHaveLength(step.count);
+        if (step.aceLimit) expect(rec.taken.filter((x) => x.rank === 'A').length).toBeLessThanOrEqual(1);
+        expect(g.players.reduce((n, p) => n + p.hand.length, 0)).toBe(32);
+        if (g.phase === 'playing') expect(g.players.every((p) => p.hand.length === 8)).toBe(true);
         continue;
       }
       if (g.pendingLeader !== null) {
@@ -104,15 +117,34 @@ describe('Spielablauf', () => {
     expect(rounds).toBe(60);
   });
 
-  it('King darf nicht zwei Asse nehmen', () => {
+  it('Blind fragen: Treffer muss abgegeben werden, Fehlschlag nicht; max. 1 Ass für den King', () => {
     let g = newGame(setup, seeded(5));
     g.players.forEach((p, i) => (p.role = (['King', 'Vize-King', 'Vize-Arschloch', 'Arschloch'] as const)[i]));
     g = startNextRound(g, seeded(9));
     const step = g.exchangeSteps[0];
-    g.players[step.giver].hand = [c('A', 'hearts'), c('A', 'spades'), c('7'), c('8'), c('9'), c('J'), c('Q'), c('K')];
-    const own = g.players[step.taker].hand.slice(0, 2);
-    expect(validateExchange(g, step, [c('A', 'hearts'), c('A', 'spades')], own)).toMatch(/1 Ass/);
-    expect(validateExchange(g, step, [c('A', 'hearts'), c('K')], own)).toBeNull();
+    const king = g.players[step.taker];
+    const pool = [...g.players[0].hand, ...g.players[3].hand].filter((x) => x.rank !== 'A' && x.rank !== '10');
+    king.hand = pool.slice(0, 8);
+    g.players[step.giver].hand = [c('A', 'hearts'), c('A', 'spades'), ...pool.slice(8, 14)];
+    const giverSize = g.players[step.giver].hand.length;
+    // Hat er keine Zehn → nichts passiert außer „Hab ich nicht“
+    g = askForRank(g, '10');
+    expect(g.exchangeTaken).toHaveLength(0);
+    expect(g.exchangeAsks).toEqual([{ rank: '10', hit: false }]);
+    // Ass → muss er abgeben
+    g = askForRank(g, 'A');
+    expect(g.exchangeTaken.map((x) => x.rank)).toEqual(['A']);
+    expect(g.players[step.giver].hand.filter((x) => x.rank === 'A')).toHaveLength(1);
+    // Zweites Ass ist gesperrt
+    expect(canAsk(g, 'A')).toBe(false);
+    expect(askForRank(g, 'A')).toBe(g);
+    g = askForRank(g, pool[8].rank);
+    expect(g.exchangeTaken).toHaveLength(2);
+    expect(canAsk(g, '7')).toBe(false);
+    g = giveBack(g, king.hand.slice(0, 2));
+    expect(g.exchangeIndex).toBe(1);
+    expect(g.players[step.taker].hand).toHaveLength(8);
+    expect(g.players[step.giver].hand).toHaveLength(giverSize);
   });
 
   it('Ansage bei 3 Assen nach dem Tausch', () => {
@@ -121,17 +153,14 @@ describe('Spielablauf', () => {
     g = startNextRound(g, seeded(11));
     const step = g.exchangeSteps[0];
     const king = g.players[step.taker];
-    // King hat 2 Asse, Arschloch 1 Ass → nach Tausch 3 Asse
     const all = [...g.players[0].hand, ...g.players[3].hand].filter((x) => x.rank !== 'A');
     king.hand = [c('A', 'hearts'), c('A', 'spades'), ...all.slice(0, 6)];
     g.players[step.giver].hand = [c('A', 'clubs'), ...all.slice(6, 13)];
     king.specials = [];
-    const taken = [c('A', 'clubs'), g.players[step.giver].hand[1]];
-    const given = king.hand.slice(2, 4);
-    g = applyExchange(g, taken, given);
-    const step2 = g.exchangeSteps[1];
-    const ch = chooseExchange(g, step2);
-    g = applyExchange(g, ch.taken, ch.given);
+    g = askForRank(g, 'A');
+    g = askForRank(g, g.players[step.giver].hand[0].rank);
+    g = giveBack(g, g.players[step.taker].hand.filter((x) => x.rank !== 'A').slice(0, 2));
+    g = aiExchangeStep(g);
     expect(g.players[step.taker].specials).toContain('aces3');
     expect(g.events.some((e) => e.kind === 'banner' && e.title.includes('3 Asse'))).toBe(true);
   });

@@ -116,3 +116,15 @@ export function describePlay(cards: Card[]): string {
   const prefix = cards.length === 2 ? 'Zwei' : cards.length === 3 ? 'Drei' : 'Vier';
   return `${prefix} ${RANK_NAME_PLURAL[r]}`;
 }
+
+/** So fragt man beim Kartentausch nach einem Wert. */
+export const ASK_PHRASE: Record<Rank, string> = {
+  '7': 'Hast du eine Sieben?',
+  '8': 'Hast du eine Acht?',
+  '9': 'Hast du eine Neun?',
+  J: 'Hast du einen Buben?',
+  Q: 'Hast du eine Dame?',
+  K: 'Hast du einen König?',
+  '10': 'Hast du eine Zehn?',
+  A: 'Hast du ein Ass?',
+};

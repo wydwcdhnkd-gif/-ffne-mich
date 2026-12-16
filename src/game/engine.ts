@@ -1,4 +1,4 @@
-import { Card, createDeck, describePlay, shuffle, sortHand } from './cards';
+import { ASK_PHRASE, Card, Rank, createDeck, describePlay, shuffle, sortHand } from './cards';
 import { Play, canBeat, isAcePlay } from './rules';
 
 export type Role = 'King' | 'Vize-King' | 'Vize-Arschloch' | 'Arschloch';
@@ -40,6 +40,7 @@ export interface ExchangeStep {
 export interface ExchangeRecord extends ExchangeStep {
   taken: Card[];
   given: Card[];
+  asks: ExchangeAsk[];
 }
 
 export type Phase = 'exchange' | 'playing' | 'roundOver';
@@ -59,6 +60,9 @@ export interface GameState {
   exchangeSteps: ExchangeStep[];
   exchangeIndex: number;
   exchangeResults: ExchangeRecord[];
+  /** Im laufenden Tauschschritt bereits erfragte Karten (liegen „in der Luft“). */
+  exchangeTaken: Card[];
+  exchangeAsks: ExchangeAsk[];
   events: GameEvent[];
   eventSeq: number;
 }
@@ -83,6 +87,8 @@ function clone(s: GameState): GameState {
     finishOrder: [...s.finishOrder],
     exchangeSteps: [...s.exchangeSteps],
     exchangeResults: [...s.exchangeResults],
+    exchangeTaken: [...s.exchangeTaken],
+    exchangeAsks: [...s.exchangeAsks],
     events: [...s.events],
   };
 }
@@ -208,6 +214,8 @@ export function newGame(setup: PlayerSetup[], rnd: () => number = Math.random): 
     exchangeSteps: [],
     exchangeIndex: 0,
     exchangeResults: [],
+    exchangeTaken: [],
+    exchangeAsks: [],
     events: [],
     eventSeq: 0,
   };
@@ -231,6 +239,8 @@ export function startNextRound(prev: GameState, rnd: () => number = Math.random)
   s.pendingLeader = null;
   s.finishOrder = [];
   s.exchangeResults = [];
+  s.exchangeTaken = [];
+  s.exchangeAsks = [];
   s.exchangeIndex = 0;
   s.current = -1;
 
@@ -248,15 +258,15 @@ export function startNextRound(prev: GameState, rnd: () => number = Math.random)
       count: exArschKing ? 4 : 2,
       aceLimit: true,
       label: exArschKing
-        ? `Vom Arschloch zum King! ${king.name} darf sich 4 Karten von ${arsch.name} aussuchen.`
-        : `${king.name} (King) sucht sich 2 Karten von ${arsch.name} (Arschloch) aus.`,
+        ? `Vom Arschloch zum King! ${king.name} darf ${arsch.name} nach 4 Karten fragen.`
+        : `${king.name} (King) fragt ${arsch.name} (Arschloch) nach 2 Karten.`,
     },
     {
       taker: vize.id,
       giver: vizeA.id,
       count: 1,
       aceLimit: false,
-      label: `${vize.name} (Vize-King) sucht sich 1 Karte von ${vizeA.name} (Vize-Arschloch) aus.`,
+      label: `${vize.name} (Vize-King) fragt ${vizeA.name} (Vize-Arschloch) nach 1 Karte.`,
     },
   ];
   s.phase = 'exchange';
@@ -265,31 +275,70 @@ export function startNextRound(prev: GameState, rnd: () => number = Math.random)
   return s;
 }
 
-/** Prüft eine Tauschwahl. Gibt eine Fehlermeldung oder null zurück. */
-export function validateExchange(s: GameState, step: ExchangeStep, taken: Card[], given: Card[]): string | null {
-  const giverHand = s.players[step.giver].hand;
-  const takerHand = s.players[step.taker].hand;
-  if (taken.length !== step.count) return `Wähle genau ${step.count} Karte(n) aus.`;
+export interface ExchangeAsk {
+  rank: Rank;
+  hit: boolean;
+}
+
+/** Darf der Nehmer gerade nach diesem Rang fragen? */
+export function canAsk(s: GameState, rank: Rank): boolean {
+  if (s.phase !== 'exchange') return false;
+  const step = s.exchangeSteps[s.exchangeIndex];
+  if (!step || s.exchangeTaken.length >= step.count) return false;
+  if (step.aceLimit && rank === 'A' && s.exchangeTaken.some((c) => c.rank === 'A')) return false;
+  return true;
+}
+
+/**
+ * Blindes Fragen: Der Nehmer fragt nach einem Kartenwert. Hat der Geber ihn,
+ * MUSS er eine Karte davon abgeben (lügen geht nicht). Sonst: „Hab ich nicht!“.
+ */
+export function askForRank(prev: GameState, rank: Rank): GameState {
+  if (!canAsk(prev, rank)) return prev;
+  const s = clone(prev);
+  const step = s.exchangeSteps[s.exchangeIndex];
+  const giver = s.players[step.giver];
+  emit(s, { kind: 'bubble', player: step.taker, text: ASK_PHRASE[rank], tone: 'play' });
+  const card = giver.hand.find((c) => c.rank === rank);
+  if (card) {
+    giver.hand = giver.hand.filter((c) => c.id !== card.id);
+    s.exchangeTaken.push(card);
+    s.exchangeAsks.push({ rank, hit: true });
+    emit(s, { kind: 'bubble', player: giver.id, text: 'Ja … hier 😤', tone: 'pass' });
+  } else {
+    s.exchangeAsks.push({ rank, hit: false });
+    emit(s, { kind: 'bubble', player: giver.id, text: 'Hab ich nicht! 😏', tone: 'win' });
+  }
+  return s;
+}
+
+/** Prüft die Rückgabe-Karten. Gibt eine Fehlermeldung oder null zurück. */
+export function giveBackError(s: GameState, given: Card[]): string | null {
+  const step = s.exchangeSteps[s.exchangeIndex];
+  if (!step) return 'Kein Tausch aktiv.';
+  if (s.exchangeTaken.length !== step.count) return 'Erst fertig fragen.';
   if (given.length !== step.count) return `Gib genau ${step.count} Karte(n) zurück.`;
-  if (!taken.every((c) => giverHand.some((h) => h.id === c.id))) return 'Ungültige Karte gewählt.';
-  if (!given.every((c) => takerHand.some((h) => h.id === c.id))) return 'Ungültige Karte abgegeben.';
-  if (step.aceLimit && taken.filter((c) => c.rank === 'A').length > 1) return 'Der King darf maximal 1 Ass nehmen!';
+  const hand = s.players[step.taker].hand;
+  if (!given.every((c) => hand.some((h) => h.id === c.id))) return 'Ungültige Karte abgegeben.';
   return null;
 }
 
-export function applyExchange(prev: GameState, taken: Card[], given: Card[]): GameState {
+/** Der Nehmer gibt gleich viele eigene Karten zurück; danach ist der Tauschschritt fertig. */
+export function giveBack(prev: GameState, given: Card[]): GameState {
+  const err = giveBackError(prev, given);
+  if (err) throw new Error(err);
   const s = clone(prev);
   const step = s.exchangeSteps[s.exchangeIndex];
-  const err = validateExchange(s, step, taken, given);
-  if (err) throw new Error(err);
   const taker = s.players[step.taker];
   const giver = s.players[step.giver];
-  const takenIds = new Set(taken.map((c) => c.id));
+  const taken = s.exchangeTaken;
   const givenIds = new Set(given.map((c) => c.id));
-  giver.hand = sortHand([...giver.hand.filter((c) => !takenIds.has(c.id)), ...given]);
+  giver.hand = sortHand([...giver.hand, ...given]);
   taker.hand = sortHand([...taker.hand.filter((c) => !givenIds.has(c.id)), ...taken]);
-  s.exchangeResults.push({ ...step, taken, given });
+  s.exchangeResults.push({ ...step, taken, given, asks: s.exchangeAsks });
   emit(s, { kind: 'bubble', player: taker.id, text: `${step.count}× getauscht 🔄`, tone: 'play' });
+  s.exchangeTaken = [];
+  s.exchangeAsks = [];
   s.exchangeIndex += 1;
   if (s.exchangeIndex >= s.exchangeSteps.length) beginPlay(s);
   return s;

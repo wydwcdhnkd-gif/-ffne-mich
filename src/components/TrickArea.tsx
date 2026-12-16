@@ -53,7 +53,12 @@ export function TrickArea({ pile, current, names, clearing }: Props) {
           </div>
         );
       })}
-      {!top && current >= 0 && <div className="trick__hint">Neuer Stich – {names[current]} eröffnet</div>}
+      {!top && current >= 0 && (
+        <div className="trick__hint">
+          Neuer Stich
+          <b>{names[current]}</b>
+        </div>
+      )}
       {current >= 0 && (
         <div className="turn-arrow" style={{ transform: `rotate(${ARROW_ROT[SEAT_OF[current]]}deg)` }} aria-label="Am Zug">
           <svg viewBox="0 0 200 200" width={200} height={200}>

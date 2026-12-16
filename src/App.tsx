@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AVATARS, PLAYERS, TIMING } from './config';
 import { Card, COMBO_NAME, RANK_NAME } from './game/cards';
-import { chooseExchange, chooseMove } from './game/ai';
+import { chooseAsk, chooseGiveBack, chooseMove } from './game/ai';
 import {
   GameEvent,
   GameState,
-  applyExchange,
+  askForRank,
   clearTrick,
+  giveBack,
   newGame,
   passTurn,
   playCards,
@@ -15,20 +16,29 @@ import {
 } from './game/engine';
 import { canBeat, playableCardIds } from './game/rules';
 import { Avatar } from './components/Avatar';
-import { ExchangeDialog, ExchangeSummary, RoundOverDialog, RulesDialog } from './components/Dialogs';
+import { ExchangeDialog, ExchangeLive, ExchangeSummary, RoundOverDialog, RulesDialog } from './components/Dialogs';
 import { Hand } from './components/Hand';
-import { ParkScene } from './components/ParkScene';
+import { BENCH_CENTER, ParkScene } from './components/ParkScene';
 import { Bubble, RoleBadge, Seat, SeatPos } from './components/Seat';
+import { Spotlight } from './components/Spotlight';
+import { StartScreen } from './components/StartScreen';
 import { TrickArea } from './components/TrickArea';
+import { isMuted, setMuted, sfx, unlockAudio, vibrate } from './sound';
 
 const ME = 0;
 const SEATS: SeatPos[] = ['bottom', 'left', 'top', 'right'];
 const looks = PLAYERS.map((p) => AVATARS[p.avatar] ?? Object.values(AVATARS)[0]);
+const names = PLAYERS.map((p) => p.name);
 const setup = PLAYERS.map((p) => ({ name: p.name, isHuman: p.isHuman }));
+const AI_ASK_DELAY = 1100;
 
 type Banner = Extract<GameEvent, { kind: 'banner' }>;
 
+const avatarSelector = (id: number) => (id === ME ? '.me__avatar-wrap svg' : `.seat--${SEATS[id]} .seat__avatar`);
+
 export default function App() {
+  const [screen, setScreen] = useState<'home' | 'game'>('home');
+  const [gameNo, setGameNo] = useState(0);
   const [game, setGame] = useState<GameState>(() => newGame(setup));
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bubbles, setBubbles] = useState<Record<number, Bubble | undefined>>({});
@@ -36,15 +46,18 @@ export default function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
   const [summaryOpen, setSummaryOpen] = useState(false);
+  const [muted, setMutedState] = useState(isMuted());
   const lastEvent = useRef(0);
   const prevPhase = useRef(game.phase);
+  const phoneRef = useRef<HTMLDivElement>(null);
 
   const me = game.players[ME];
   const top = topOfPile(game);
   const myTurn = game.phase === 'playing' && game.current === ME;
-  const paused = rulesOpen || summaryOpen;
+  const paused = screen !== 'game' || rulesOpen || summaryOpen;
+  const exchangeStep = game.phase === 'exchange' ? game.exchangeSteps[game.exchangeIndex] : undefined;
 
-  // --- Events → Sprechblasen & Banner -------------------------------------
+  // --- Events → Sprechblasen, Banner, Sounds -------------------------------
   useEffect(() => {
     const fresh = game.events.filter((e) => e.id > lastEvent.current);
     if (!fresh.length) return;
@@ -55,11 +68,33 @@ export default function App() {
         window.setTimeout(() => {
           setBubbles((b) => (b[e.player]?.id === e.id ? { ...b, [e.player]: undefined } : b));
         }, TIMING.bubbleDuration);
+        if (game.phase !== 'exchange') {
+          if (e.tone === 'pass') sfx('pass');
+          else if (e.tone === 'win' || e.tone === 'done') sfx('win');
+          else sfx('card');
+        }
       } else {
         setBanners((q) => [...q, e]);
+        if (e.tone === 'special') sfx('special');
       }
     }
-  }, [game.events]);
+  }, [game.events, game.phase]);
+
+  // Ja/Nein-Sound beim blinden Fragen
+  const asksLen = game.exchangeAsks.length;
+  useEffect(() => {
+    if (!asksLen) return;
+    sfx(game.exchangeAsks[asksLen - 1].hit ? 'yes' : 'no');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [asksLen]);
+
+  // Du bist dran → kurzer Ton + Vibration
+  useEffect(() => {
+    if (myTurn) {
+      sfx('turn');
+      vibrate(30);
+    }
+  }, [myTurn]);
 
   // Banner-Warteschlange abarbeiten
   useEffect(() => {
@@ -68,13 +103,17 @@ export default function App() {
     return () => window.clearTimeout(t);
   }, [banners]);
 
-  // Tausch-Zusammenfassung zeigen, wenn der Tausch gerade fertig wurde
+  // Phasenwechsel: Tausch fertig → Zusammenfassung; Runde vorbei → Fanfare
   useEffect(() => {
     if (prevPhase.current === 'exchange' && game.phase === 'playing') {
       if (game.exchangeResults.some((r) => r.giver === ME || r.taker === ME)) setSummaryOpen(true);
     }
+    if (prevPhase.current !== 'roundOver' && game.phase === 'roundOver') {
+      sfx(game.finishOrder[0] === ME ? 'fanfare' : 'win');
+    }
+    if (prevPhase.current === 'roundOver' && game.phase === 'exchange') sfx('deal');
     prevPhase.current = game.phase;
-  }, [game.phase, game.exchangeResults]);
+  }, [game.phase, game.exchangeResults, game.finishOrder]);
 
   // --- Spielschleife: KI-Züge, Stich abräumen, KI-Tausch -------------------
   useEffect(() => {
@@ -95,22 +134,22 @@ export default function App() {
       }, delay);
       return () => window.clearTimeout(t);
     }
-    if (game.phase === 'exchange') {
-      const step = game.exchangeSteps[game.exchangeIndex];
-      if (step && !game.players[step.taker].isHuman) {
-        const t = window.setTimeout(() => {
-          setGame((g) => {
-            if (g.phase !== 'exchange' || g.exchangeSteps[g.exchangeIndex] !== step) return g;
-            const { taken, given } = chooseExchange(g, step);
-            return applyExchange(g, taken, given);
-          });
-        }, 1400);
-        return () => window.clearTimeout(t);
-      }
+    if (exchangeStep && !game.players[exchangeStep.taker].isHuman) {
+      const t = window.setTimeout(() => {
+        setGame((g) => {
+          if (g.phase !== 'exchange' || g.exchangeSteps[g.exchangeIndex] !== exchangeStep) return g;
+          if (g.exchangeTaken.length < exchangeStep.count) {
+            const r = chooseAsk(g);
+            return r ? askForRank(g, r) : g;
+          }
+          return giveBack(g, chooseGiveBack(g));
+        });
+      }, game.exchangeAsks.length === 0 ? 1600 : AI_ASK_DELAY);
+      return () => window.clearTimeout(t);
     }
-  }, [game, paused]);
+  }, [game, paused, exchangeStep]);
 
-  // Auswahl zurücksetzen, wenn sich die Hand ändert
+  // Auswahl bereinigen, wenn sich die Hand ändert
   useEffect(() => {
     setSelected((s) => {
       const ids = new Set(me.hand.map((c) => c.id));
@@ -127,6 +166,7 @@ export default function App() {
 
   const toggleCard = useCallback(
     (c: Card) => {
+      sfx('tap');
       setSelected((prev) => {
         const sel = new Set(prev);
         if (sel.has(c.id)) {
@@ -138,8 +178,7 @@ export default function App() {
         // Komfort: Liegt ein Paar/Drilling, direkt passend viele Karten markieren
         if (sel.size === 0 && top && top.cards.length > 1) {
           const same = me.hand.filter((h) => h.rank === c.rank);
-          const pick = [c, ...same.filter((h) => h.id !== c.id)].slice(0, top.cards.length);
-          pick.forEach((h) => sel.add(h.id));
+          [c, ...same.filter((h) => h.id !== c.id)].slice(0, top.cards.length).forEach((h) => sel.add(h.id));
           return sel;
         }
         sel.add(c.id);
@@ -159,7 +198,8 @@ export default function App() {
     setGame((g) => passTurn(g, ME));
     setSelected(new Set());
   };
-  const restart = () => {
+  const startGame = () => {
+    unlockAudio();
     lastEvent.current = 0;
     setBubbles({});
     setBanners([]);
@@ -167,121 +207,181 @@ export default function App() {
     setSummaryOpen(false);
     setMenuOpen(false);
     setGame(newGame(setup));
+    setGameNo((n) => n + 1);
+    setScreen('game');
+    window.setTimeout(() => sfx('deal'), 150);
+  };
+  const toggleSound = () => {
+    unlockAudio();
+    setMuted(!muted);
+    setMutedState(!muted);
   };
 
   const playHint = (() => {
     if (game.phase !== 'playing') return '';
-    if (!myTurn) return game.current >= 0 ? `${game.players[game.current].name} ist am Zug …` : 'Stich wird abgeräumt …';
+    if (!myTurn) return game.current >= 0 ? `${game.players[game.current].name} ist dran …` : 'Stich wird abgeräumt …';
     if (me.finished) return '';
-    if (!top) return 'Du eröffnest – lege beliebige Karten.';
-    return `Leg ${COMBO_NAME[top.cards.length]} höher als ${RANK_NAME[top.cards[0].rank]} – oder passe.`;
+    if (!top) return 'Du eröffnest: leg, was du willst.';
+    return `${COMBO_NAME[top.cards.length]} höher als ${RANK_NAME[top.cards[0].rank]} – oder passen.`;
   })();
 
   const placeOf = (id: number) => {
     const i = game.finishOrder.indexOf(id);
     return i >= 0 && game.phase === 'playing' ? i + 1 : undefined;
   };
-  const exchangeStep = game.phase === 'exchange' ? game.exchangeSteps[game.exchangeIndex] : undefined;
   const banner = banners[0];
+  const spotTarget =
+    screen !== 'game'
+      ? null
+      : game.phase === 'playing' && game.current >= 0
+        ? avatarSelector(game.current)
+        : exchangeStep
+          ? avatarSelector(exchangeStep.taker)
+          : null;
+  const iAmKing = game.phase === 'roundOver' && game.finishOrder[0] === ME;
 
   return (
     <div className="app">
-      <div className="phone">
+      <div className="phone" ref={phoneRef}>
         <ParkScene />
 
-        {/* Kopfzeile */}
-        <header className="topbar">
-          <div className="topbar__round">
-            Runde {game.round}
-            <small>{game.phase === 'exchange' ? 'Kartentausch' : game.phase === 'roundOver' ? 'vorbei' : 'läuft'}</small>
-          </div>
-          <div className="topbar__title">Arschloch</div>
-          <button className="icon-btn" onClick={() => setMenuOpen((o) => !o)} aria-label="Menü">
-            ☰
-          </button>
-          {menuOpen && (
-            <div className="menu" onMouseLeave={() => setMenuOpen(false)}>
-              <button onClick={() => { setRulesOpen(true); setMenuOpen(false); }}>📜 Regeln</button>
-              <button onClick={restart}>🔁 Neues Spiel</button>
-            </div>
-          )}
-        </header>
-
-        {/* KI-Gegner */}
-        {[1, 2, 3].map((id) => (
-          <Seat
-            key={id}
-            player={game.players[id]}
-            look={looks[id]}
-            pos={SEATS[id]}
-            active={game.current === id}
-            passed={game.passed[id] && game.pile.length > 0}
-            place={placeOf(id)}
-            bubble={bubbles[id]}
+        {screen === 'home' ? (
+          <StartScreen
+            names={names}
+            looks={looks}
+            muted={muted}
+            onPlay={startGame}
+            onRules={() => setRulesOpen(true)}
+            onToggleSound={toggleSound}
           />
-        ))}
+        ) : (
+          <>
+            <Spotlight phoneRef={phoneRef} targetSelector={spotTarget} centerYPct={BENCH_CENTER.yPct} />
 
-        {/* Tischmitte auf der Bank */}
-        <TrickArea
-          pile={game.pile}
-          current={game.phase === 'playing' ? game.current : -1}
-          names={game.players.map((p) => p.name)}
-          clearing={game.pendingLeader !== null}
-        />
-
-        {/* Banner */}
-        {banner && (
-          <div key={banner.id} className={`banner banner--${banner.tone}`}>
-            <strong>{banner.title}</strong>
-            {banner.text && <span>{banner.text}</span>}
-          </div>
-        )}
-
-        {/* Ich (unten) */}
-        <section className={`me ${myTurn ? 'me--active' : ''}`}>
-          <div className="me__info">
-            <div className="me__avatar-wrap">
-              <Avatar look={looks[ME]} size={54} />
-              {bubbles[ME] && (
-                <div key={bubbles[ME]!.id} className={`bubble bubble--bottom bubble--${bubbles[ME]!.tone ?? 'play'}`}>
-                  {bubbles[ME]!.text}
+            {/* Kopfzeile */}
+            <header className="topbar">
+              <div className="pill">
+                <span className="pill__label">Runde</span>
+                <b>{game.round}</b>
+              </div>
+              <div className="topbar__logo">Arschloch</div>
+              <div className="topbar__btns">
+                <button className="icon-btn" onClick={toggleSound} aria-label={muted ? 'Ton an' : 'Ton aus'}>
+                  {muted ? '🔇' : '🔊'}
+                </button>
+                <button className="icon-btn" onClick={() => setMenuOpen((o) => !o)} aria-label="Menü">
+                  ☰
+                </button>
+              </div>
+              {menuOpen && (
+                <div className="menu" onMouseLeave={() => setMenuOpen(false)}>
+                  <button onClick={() => { setRulesOpen(true); setMenuOpen(false); }}>Regeln</button>
+                  <button onClick={startGame}>Neues Spiel</button>
+                  <button onClick={() => { setMenuOpen(false); setScreen('home'); }}>Hauptmenü</button>
                 </div>
               )}
-            </div>
-            <div className="me__meta">
-              <b>{me.name}</b>
-              <RoleBadge role={me.role} place={placeOf(ME)} />
-              {me.specials.length > 0 && <span className="me__special">📣</span>}
-            </div>
-            <div className="me__actions">
-              <button className="btn btn--pass" disabled={!canPass} onClick={doPass}>
-                Passen
-              </button>
-              <button className="btn btn--primary" disabled={!canPlay} onClick={doPlay}>
-                Legen{selCards.length > 1 ? ` (${selCards.length})` : ''}
-              </button>
-            </div>
-          </div>
-          <div className="me__hint">{me.finished && game.phase === 'playing' ? 'Du bist fertig – lehn dich zurück 😌' : playHint}</div>
-          <Hand cards={me.hand} selected={selected} playable={playable} onToggle={toggleCard} />
-        </section>
+            </header>
 
-        {/* Dialoge */}
-        {exchangeStep && exchangeStep.taker === ME && (
-          <ExchangeDialog
-            key={`${game.round}-${game.exchangeIndex}`}
-            state={game}
-            step={exchangeStep}
-            onConfirm={(taken, given) => setGame((g) => applyExchange(g, taken, given))}
-          />
+            {/* KI-Gegner */}
+            {[1, 2, 3].map((id) => (
+              <Seat
+                key={id}
+                player={game.players[id]}
+                look={looks[id]}
+                pos={SEATS[id]}
+                active={game.current === id || exchangeStep?.taker === id}
+                passed={game.passed[id] && game.pile.length > 0}
+                place={placeOf(id)}
+                bubble={bubbles[id]}
+              />
+            ))}
+
+            {/* Tischmitte auf der Bank */}
+            <TrickArea
+              pile={game.pile}
+              current={game.phase === 'playing' ? game.current : -1}
+              names={game.players.map((p) => p.name)}
+              clearing={game.pendingLeader !== null}
+            />
+
+            {banner && (
+              <div key={banner.id} className={`banner banner--${banner.tone}`}>
+                <strong>{banner.title}</strong>
+                {banner.text && <span>{banner.text}</span>}
+              </div>
+            )}
+
+            {/* Ich (unten) */}
+            <section className={`me ${myTurn ? 'me--active' : ''}`}>
+              <div className="me__info">
+                <div className="me__avatar-wrap">
+                  <Avatar look={looks[ME]} size={54} />
+                  <span className="seat__count">{me.hand.length}</span>
+                  {bubbles[ME] && (
+                    <div key={bubbles[ME]!.id} className={`bubble bubble--bottom bubble--${bubbles[ME]!.tone ?? 'play'}`}>
+                      {bubbles[ME]!.text}
+                    </div>
+                  )}
+                </div>
+                <div className="me__meta">
+                  <b>{me.name}</b>
+                  <RoleBadge role={me.role} place={placeOf(ME)} />
+                  {me.specials.length > 0 && <span className="me__special">📣</span>}
+                </div>
+                <div className="me__actions">
+                  <button className="btn btn--pass" disabled={!canPass} onClick={doPass}>
+                    Passen
+                  </button>
+                  <button className="btn btn--primary" disabled={!canPlay} onClick={doPlay}>
+                    Legen{selCards.length > 1 ? ` ×${selCards.length}` : ''}
+                  </button>
+                </div>
+              </div>
+              <div className="me__hint">{me.finished && game.phase === 'playing' ? 'Du bist fertig. Lehn dich zurück.' : playHint}</div>
+              <Hand key={`${gameNo}-${game.round}`} cards={me.hand} selected={selected} playable={playable} onToggle={toggleCard} />
+            </section>
+
+            {/* Tausch */}
+            {exchangeStep && exchangeStep.taker === ME && (
+              <ExchangeDialog
+                key={`${game.round}-${game.exchangeIndex}`}
+                state={game}
+                step={exchangeStep}
+                looks={looks}
+                onAsk={(r) => setGame((g) => askForRank(g, r))}
+                onGive={(given) => setGame((g) => giveBack(g, given))}
+              />
+            )}
+            {exchangeStep && exchangeStep.taker !== ME && <ExchangeLive state={game} step={exchangeStep} me={ME} />}
+
+            {summaryOpen && (
+              <ExchangeSummary records={game.exchangeResults} players={game.players} me={ME} onClose={() => setSummaryOpen(false)} />
+            )}
+            {iAmKing && <Confetti />}
+            {game.phase === 'roundOver' && <RoundOverDialog state={game} looks={looks} onNext={() => setGame((g) => startNextRound(g))} />}
+          </>
         )}
-        {exchangeStep && exchangeStep.taker !== ME && <div className="exchange-wait">🔄 {exchangeStep.label}</div>}
-        {summaryOpen && (
-          <ExchangeSummary records={game.exchangeResults} players={game.players} me={ME} onClose={() => setSummaryOpen(false)} />
-        )}
-        {game.phase === 'roundOver' && <RoundOverDialog state={game} onNext={() => setGame((g) => startNextRound(g))} />}
         {rulesOpen && <RulesDialog onClose={() => setRulesOpen(false)} />}
       </div>
+    </div>
+  );
+}
+
+const CONFETTI_COLORS = ['#f4c430', '#e76f51', '#2a9d8f', '#8ecae6', '#f4a3b5', '#fff'];
+function Confetti() {
+  return (
+    <div className="confetti" aria-hidden>
+      {Array.from({ length: 48 }).map((_, i) => (
+        <i
+          key={i}
+          style={{
+            left: `${(i * 37) % 100}%`,
+            background: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+            animationDelay: `${(i % 12) * 0.13}s`,
+            animationDuration: `${2.4 + (i % 5) * 0.35}s`,
+          }}
+        />
+      ))}
     </div>
   );
 }

@@ -1,5 +1,5 @@
-import { Card, groupByRank, rankValue, sortHand } from './cards';
-import { ExchangeStep, GameState, topOfPile } from './engine';
+import { Card, RANK_ORDER, Rank, groupByRank, rankValue, sortHand } from './cards';
+import { GameState, canAsk, topOfPile } from './engine';
 import { canBeat } from './rules';
 
 export type AiMove = { type: 'play'; cards: Card[] } | { type: 'pass' };
@@ -55,30 +55,34 @@ export function chooseMove(s: GameState, playerId: number, rnd: () => number = M
   return { type: 'pass' };
 }
 
-/** KI-Auswahl beim Kartentausch: beste Karten nehmen (Ass-Limit beachten), schwächste abgeben. */
-export function chooseExchange(s: GameState, step: ExchangeStep): { taken: Card[]; given: Card[] } {
-  const giverHand = sortHand(s.players[step.giver].hand).reverse(); // stärkste zuerst
-  const taken: Card[] = [];
-  let aces = 0;
-  for (const c of giverHand) {
-    if (taken.length >= step.count) break;
-    if (step.aceLimit && c.rank === 'A') {
-      if (aces >= 1) continue;
-      aces++;
-    }
-    taken.push(c);
+/**
+ * KI fragt beim Tausch blind nach Werten: von oben nach unten (Ass, 10, König …).
+ * Sie merkt sich, was der Gegner nicht hat, und fragt nichts, das unmöglich ist
+ * (alle 4 Karten eines Werts schon bei sich).
+ */
+export function chooseAsk(s: GameState): Rank | null {
+  const step = s.exchangeSteps[s.exchangeIndex];
+  if (!step) return null;
+  const own = s.players[step.taker].hand;
+  const missed = new Set(s.exchangeAsks.filter((a) => !a.hit).map((a) => a.rank));
+  for (const rank of [...RANK_ORDER].reverse()) {
+    if (missed.has(rank) || !canAsk(s, rank)) continue;
+    const known = own.filter((c) => c.rank === rank).length + s.exchangeTaken.filter((c) => c.rank === rank).length;
+    if (known >= 4) continue;
+    return rank;
   }
+  return null;
+}
+
+/** KI gibt die schwächsten Karten zurück (Paare und Asse möglichst behalten). */
+export function chooseGiveBack(s: GameState): Card[] {
+  const step = s.exchangeSteps[s.exchangeIndex];
   const takerHand = sortHand(s.players[step.taker].hand);
-  // Schwächste Einzelkarten bevorzugt abgeben (Paare möglichst behalten)
   const counts = new Map<string, number>();
   takerHand.forEach((c) => counts.set(c.rank, (counts.get(c.rank) ?? 0) + 1));
   const ordered = [...takerHand].sort(
     (a, b) =>
       rankValue(a.rank) + (counts.get(a.rank)! > 1 ? 1.5 : 0) - (rankValue(b.rank) + (counts.get(b.rank)! > 1 ? 1.5 : 0)),
   );
-  const given = [...ordered.filter((c) => c.rank !== 'A'), ...ordered.filter((c) => c.rank === 'A')].slice(
-    0,
-    step.count,
-  );
-  return { taken, given };
+  return [...ordered.filter((c) => c.rank !== 'A'), ...ordered.filter((c) => c.rank === 'A')].slice(0, step.count);
 }
