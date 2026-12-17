@@ -1,5 +1,8 @@
 /**
- * Spielstatistik des menschlichen Spielers – lokal im Browser gespeichert.
+ * Spielstatistik des menschlichen Spielers.
+ * Gespeichert lokal im Browser UND – wenn die Seite als Claude-Artifact läuft –
+ * in deinem privaten Speicher des Artifacts (db, data/users/<id>/stats).
+ * So überlebt sie Updates der Seite, gelöschten Browser-Speicher und Gerätewechsel.
  */
 import { Card, RANK_NAME, RANK_NAME_PLURAL, RANK_ORDER, Rank } from './game/cards';
 import { Role, SpecialKey } from './game/engine';
@@ -80,14 +83,96 @@ function load(): Stats {
   return empty();
 }
 
-function save() {
+/** Grobe „Menge“ an Daten – bei Konflikten gewinnt der Stand mit mehr Spiel. */
+const size = (x: Stats) => x.rounds * 1000 + x.movesPlayed + x.passes;
+
+function saveLocal() {
   try {
     localStorage.setItem(KEY, JSON.stringify(stats));
   } catch {
     /* egal */
   }
-  subs.forEach((f) => f());
 }
+
+function save() {
+  saveLocal();
+  subs.forEach((f) => f());
+  scheduleCloud();
+}
+
+// --- Cloud (Claude-Artifact-Speicher) ---------------------------------------
+type DocRef = { get(): Promise<{ exists: boolean; data(): unknown; metadata?: { fromCache?: boolean } }>; set(v: unknown): Promise<void> };
+let cloudDoc: DocRef | null = null;
+/** true, sobald der gespeicherte Cloud-Stand einmal gelesen wurde – vorher wird nie überschrieben. */
+let cloudReady = false;
+let resetPending = false;
+let writing = false;
+let dirty = false;
+let timer: number | undefined;
+
+function scheduleCloud() {
+  if (!cloudDoc || !cloudReady) return;
+  dirty = true;
+  window.clearTimeout(timer);
+  timer = window.setTimeout(flushCloud, 1200);
+}
+
+async function flushCloud() {
+  if (!cloudDoc || writing || !dirty) return;
+  writing = true;
+  dirty = false;
+  try {
+    await cloudDoc.set(JSON.parse(JSON.stringify(stats)));
+  } catch {
+    dirty = true; // beim nächsten Mal nochmal
+  } finally {
+    writing = false;
+    if (dirty) scheduleCloud();
+  }
+}
+
+async function connectCloud() {
+  const claude = (window as unknown as { claude?: { use(n: string): Promise<unknown> } }).claude;
+  if (!claude?.use) return;
+  try {
+    const [db, user] = (await Promise.all([claude.use('db'), claude.use('user')])) as [
+      { doc(path: string): DocRef } | null,
+      { id(): Promise<string | null> } | null,
+    ];
+    if (!db || !user) return;
+    const id = await user.id();
+    if (!id) return;
+    const ref = db.doc(`data/users/${id}/stats`);
+    // Erst lesen; nur eine echte Server-Antwort zählt.
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const snap = await ref.get();
+      if (snap.metadata?.fromCache && !snap.exists) {
+        await new Promise((r) => setTimeout(r, 1500));
+        continue;
+      }
+      cloudDoc = ref;
+      cloudReady = true;
+      if (snap.exists && !resetPending) {
+        const remote = { ...empty(), ...(snap.data() as Partial<Stats>) } as Stats;
+        if (size(remote) >= size(stats)) {
+          stats = remote;
+          saveLocal();
+          subs.forEach((f) => f());
+          return;
+        }
+      }
+      // Lokal ist mehr da (oder Cloud leer / zurückgesetzt) → hochladen
+      if (size(stats) > 0 || resetPending || snap.exists) {
+        dirty = true;
+        flushCloud();
+      }
+      return;
+    }
+  } catch {
+    /* ohne Cloud geht's auch */
+  }
+}
+if (typeof window !== 'undefined') window.setTimeout(connectCloud, 0);
 
 export const getStats = () => stats;
 export function subscribeStats(f: () => void) {
@@ -99,6 +184,7 @@ export function subscribeStats(f: () => void) {
 
 export function resetStats() {
   stats = empty();
+  if (!cloudReady) resetPending = true;
   save();
 }
 
@@ -193,3 +279,6 @@ export function averagePlace(s: Stats): number | null {
   if (!s.rounds) return null;
   return s.places.reduce((sum, c, i) => sum + c * (i + 1), 0) / s.rounds;
 }
+
+/** Ist die Statistik mit deinem Claude-Konto verbunden? */
+export const isCloudSynced = () => cloudReady;

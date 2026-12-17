@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { RANK_NAME } from '../game/cards';
-import { averagePlace, favoritePlays, favoriteRank, getStats, resetStats, subscribeStats } from '../stats';
+import { averagePlace, favoritePlays, favoriteRank, getStats, isCloudSynced, resetStats, subscribeStats } from '../stats';
 
 const PLACE_LABEL = ['👑 King', '🥈 Vize-King', '🥉 Vize-Arsch', '💩 Arschloch'];
 const PLACE_CLASS = ['p1', 'p2', 'p3', 'p4'];
@@ -141,7 +141,7 @@ export function StatsDialog({ me, onClose }: { me: string; onClose: () => void }
                 ))}
               </>
             )}
-            <p className="stats__foot">Gezählt seit {s.since} · nur auf diesem Gerät gespeichert</p>
+            <p className="stats__foot">Gezählt seit {s.since} · {isCloudSynced() ? 'in deinem Claude-Konto gesichert ☁️' : 'nur auf diesem Gerät gespeichert'}</p>
           </>
         )}
 
